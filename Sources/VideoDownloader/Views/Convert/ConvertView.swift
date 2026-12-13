@@ -67,7 +67,7 @@ struct ConvertView: View {
                     .disabled(!queue.jobs.contains { $0.state.isFinished })
                     .help("Remove finished entries from the list. Files stay on disk.")
             }
-            ToolbarSpacer(.fixed)
+            if #available(macOS 26, *) { ToolbarSpacer(.fixed) }
             ToolbarItem {
                 Button("Options", systemImage: "sidebar.trailing") { model.showInspector.toggle() }
                     .help("Show or hide conversion options")
@@ -76,7 +76,6 @@ struct ConvertView: View {
         .sheet(item: $logContent) { LogSheet(content: $0) }
     }
 
-    /// The files behind the selected rows: inputs while waiting, outputs when done.
     private func urls(for ids: Set<UUID>) -> [URL] {
         model.convert.staged.filter { ids.contains($0.id) }.map(\.url)
             + model.convert.jobs.filter { ids.contains($0.id) }.map { $0.outputURL ?? $0.input }

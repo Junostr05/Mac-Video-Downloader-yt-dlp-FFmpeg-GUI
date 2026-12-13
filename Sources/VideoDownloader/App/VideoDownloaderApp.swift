@@ -26,16 +26,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSWindow.allowsAutomaticWindowTabbing = false
-        indicator.observe(model)
+        indicator.observe { [model] in model.activeCount }
         Task { await model.start() }
     }
 
-    /// Videos dropped on the Dock icon or opened with "Open With".
     func application(_ application: NSApplication, open urls: [URL]) {
         model.openInConverter(urls.filter(\.isFileURL))
     }
 
-    /// Downloads continue with the window closed.
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {

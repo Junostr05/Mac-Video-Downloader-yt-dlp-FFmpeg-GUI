@@ -1,9 +1,6 @@
 import Foundation
 
-/// Shell-like splitting and quoting for the "extra arguments" fields and the
-/// "copy command" feature. No shell is ever involved in running anything.
 enum CommandLineText {
-    /// Splits on whitespace, honouring single quotes, double quotes and backslashes.
     static func split(_ text: String) -> [String] {
         var tokens: [String] = [], current = ""
         var quote: Character?

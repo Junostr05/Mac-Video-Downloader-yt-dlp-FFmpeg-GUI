@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// One-line notice with actions, shown under the link field.
 struct NoticeBanner<Actions: View>: View {
     var symbol: String
     var tint: Color = .accentColor
@@ -10,7 +9,6 @@ struct NoticeBanner<Actions: View>: View {
     var body: some View {
         HStack(spacing: 10) {
             Image(systemName: symbol).foregroundStyle(tint).accessibilityHidden(true)
-            // No `fixedSize` here: it can blow up the window height on first layout.
             Text(text).font(.callout).lineLimit(3).help(text)
             Spacer(minLength: 8)
             actions
@@ -21,7 +19,6 @@ struct NoticeBanner<Actions: View>: View {
     }
 }
 
-/// "A newer version of the app is on GitHub."
 struct AppUpdateBanner: View {
     @Environment(AppModel.self) private var model
     @Environment(\.openURL) private var openURL

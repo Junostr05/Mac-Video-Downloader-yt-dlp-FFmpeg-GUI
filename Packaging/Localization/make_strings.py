@@ -1,8 +1,4 @@
 #!/usr/bin/env python3
-"""German strings for the app. Usage:
-    make_strings.py write <Resources folder>   # writes de.lproj and en.lproj
-    make_strings.py check <stringsdata folder> # fails if a key is untranslated
-"""
 import glob, json, os, sys
 
 DE = {
@@ -300,6 +296,8 @@ DE = {
 "Preparing…": "Wird vorbereitet …",
 "Presets": "Vorlagen",
 "Previews and recaps": "Vorschauen und Rückblicke",
+"ProRes needs a MOV or MKV container.": "ProRes braucht MOV oder MKV als Container.",
+"WebM needs VP9 or AV1 video and Opus audio.": "WebM braucht VP9- oder AV1-Video und Opus-Ton.",
 "Quality": "Qualität",
 "Quality (CRF %lld)": "CRF %lld",
 "Quality: %lld": "Qualität: %lld",
@@ -419,7 +417,6 @@ DE = {
 "−23 LUFS (broadcast)": "−23 LUFS (Rundfunk)",
 }
 
-# Built-in preset names are looked up at run time, so the compiler can't list them.
 PRESETS = {
 "Modern format · original quality (folder)": "Modernes Format · Originalqualität (Ordner)",
 "Modern format · visually lossless (folder)": "Modernes Format · visuell verlustfrei (Ordner)",

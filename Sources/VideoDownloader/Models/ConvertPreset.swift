@@ -1,21 +1,16 @@
 import Foundation
 
-/// A named, saved set of convert options. Built-ins ship with the app; custom ones
-/// are user-saved and persisted. Output folder is intentionally NOT dictated by a
-/// preset (it's preserved from the user's current setting when applied).
 struct ConvertPreset: Identifiable, Codable, Equatable, Sendable {
     var id: UUID = UUID()
     var name: String
     var options: ConvertOptions
     var builtIn: Bool = false
 
-    /// The curated built-in presets, one operation each.
     static func builtIns() -> [ConvertPreset] {
         var index = 0
         func make(_ name: String, _ build: (inout ConvertOptions) -> Void) -> ConvertPreset {
             var o = ConvertOptions()
             build(&o)
-            // Stable identity: derived from the position in this list.
             defer { index += 1 }
             let id = UUID(uuidString: String(format: "00000000-0000-0000-0000-%012d", index)) ?? UUID()
             return ConvertPreset(id: id, name: String(localized: String.LocalizationValue(name)),

@@ -9,7 +9,6 @@ enum Format {
         bytesPerSecond > 0 ? bytes(Int64(bytesPerSecond)) + "/s" : ""
     }
 
-    /// Clock style: `4:05`, `1:02:09`.
     static func duration(_ seconds: Double) -> String {
         let total = max(0, Int(seconds.rounded()))
         let h = total / 3600, m = (total % 3600) / 60, s = total % 60
@@ -17,7 +16,6 @@ enum Format {
                      : String(format: "%d:%02d", m, s)
     }
 
-    /// Remaining time in words, coarse on purpose so it doesn't flicker.
     static func remaining(_ seconds: Double) -> String {
         guard seconds.isFinite, seconds > 0 else { return "" }
         let value = Int(seconds.rounded())
@@ -27,7 +25,6 @@ enum Format {
         return String(localized: "\(text) left")
     }
 
-    /// Parses `90`, `1:30`, `00:01:30.5`. Nil for empty or malformed input.
     static func seconds(from text: String) -> Double? {
         let parts = text.trimmingCharacters(in: .whitespaces)
             .split(separator: ":", omittingEmptySubsequences: false)

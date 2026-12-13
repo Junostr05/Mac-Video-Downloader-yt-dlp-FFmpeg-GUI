@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// Output folder as a native pop-up with the usual places.
 struct FolderPicker: View {
     var title: LocalizedStringKey
     @Binding var path: String

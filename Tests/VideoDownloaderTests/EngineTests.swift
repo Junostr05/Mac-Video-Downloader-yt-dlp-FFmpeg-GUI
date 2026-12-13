@@ -52,7 +52,7 @@ import Testing
         progress.setParts([.init(format_id: "v", filesize: 90), .init(format_id: "a", filesize: 10)])
         #expect(progress.update(formatID: "v", fraction: 1) == 0.9)
         #expect(progress.update(formatID: "a", fraction: 0) == 0.9)
-        #expect(progress.update(formatID: nil, fraction: 0.5) == nil)   // subtitle file
+        #expect(progress.update(formatID: nil, fraction: 0.5) == nil)
         #expect(progress.update(formatID: "a", fraction: 1) == 1)
     }
     @Test func previewOfAChannelFlattensTabs() throws {

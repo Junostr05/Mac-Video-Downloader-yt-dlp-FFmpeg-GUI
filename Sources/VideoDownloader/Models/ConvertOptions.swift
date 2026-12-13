@@ -1,7 +1,5 @@
 import Foundation
 
-/// What kind of media a file is, by extension. Drives the smart `.compatible`
-/// operation and folder filtering.
 enum MediaKind: Sendable {
     case image, video, audio, other
 
@@ -18,7 +16,6 @@ enum MediaKind: Sendable {
     }
 }
 
-/// Quality tier for the smart `.compatible` operation.
 enum CompatibleQuality: String, CaseIterable, Codable, Identifiable, Sendable {
     case original, visuallyLossless, balanced
     var id: String { rawValue }
@@ -29,15 +26,12 @@ enum CompatibleQuality: String, CaseIterable, Codable, Identifiable, Sendable {
         case .balanced:         return String(localized: "Balanced")
         }
     }
-    /// H.264 CRF for video (lower = better).
     var videoCRF: Int {
         switch self { case .original: return 16; case .visuallyLossless: return 18; case .balanced: return 22 }
     }
-    /// mjpeg `-q:v` for photos (2 = best).
     var jpegQV: Int {
         switch self { case .original: return 2; case .visuallyLossless: return 3; case .balanced: return 5 }
     }
-    /// AAC audio bitrate (kbps).
     var audioKbps: Int {
         switch self { case .original: return 320; case .visuallyLossless: return 256; case .balanced: return 192 }
     }
@@ -56,7 +50,6 @@ enum ImageFormat: String, CaseIterable, Codable, Identifiable, Sendable {
         }
     }
     var fileExt: String { self == .jpg ? "jpg" : rawValue }
-    /// Formats with a quality knob (lossy).
     var usesQuality: Bool { self == .jpg || self == .webp }
 }
 
@@ -96,7 +89,6 @@ enum ConvertOperation: String, CaseIterable, Codable, Identifiable, Sendable {
         }
     }
 
-    /// Operations whose output is audio-only (drives default container/extension).
     var isAudioOutput: Bool {
         switch self {
         case .extractAudio: return true
@@ -106,7 +98,6 @@ enum ConvertOperation: String, CaseIterable, Codable, Identifiable, Sendable {
 
     var producesImage: Bool { self == .posterFrame || self == .contactSheet || self == .convertImage }
 
-    /// Whether FFmpeg can do this with a file of that kind.
     func accepts(_ kind: MediaKind) -> Bool {
         switch self {
         case .inspect, .custom:
@@ -220,7 +211,6 @@ enum ConvAudioCodec: String, CaseIterable, Codable, Identifiable, Sendable {
         case .copy: return "copy"
         }
     }
-    /// File extension when this is the sole (audio-only) output.
     var fileExt: String {
         switch self {
         case .aac, .alac: return "m4a"
@@ -279,81 +269,65 @@ enum GifFormat: String, CaseIterable, Codable, Identifiable, Sendable {
     var label: String { rawValue.uppercased() }
 }
 
-/// Flat parameter bag for all convert operations (mirrors `DownloadOptions`).
 struct ConvertOptions: Codable, Equatable, Sendable {
     var operation: ConvertOperation = .transcode
 
-    // Transcode / compress
     var videoCodec: ConvVideoCodec = .h264
-    var useHardware: Bool = false                 // VideoToolbox
+    var useHardware: Bool = false
     var crf: Int = 23
     var useBitrate: Bool = false
     var videoBitrate: String = "5M"
     var speedPreset: EncoderSpeed = .medium
     var audioCodec: ConvAudioCodec = .aac
-    var audioBitrate: Int = 192                   // kbps
+    var audioBitrate: Int = 192
     var container: ConvContainer = .mp4
 
-    // Trim
-    var trimStart: String = ""                    // HH:MM:SS(.ms) or seconds
+    var trimStart: String = ""
     var trimEnd: String = ""
     var trimLossless: Bool = true
 
-    // Resize
-    var resizeHeight: Int = 720                   // width auto (-2), aspect kept
+    var resizeHeight: Int = 720
 
-    // Crop
     var cropMode: CropMode = .auto
     var cropW: Int = 1280
     var cropH: Int = 720
     var cropX: Int = 0
     var cropY: Int = 0
 
-    // Rotate
     var rotate: RotateMode = .cw90
 
-    // Speed
-    var speedFactor: Double = 2.0                 // 2 = 2× faster, 0.5 = half speed
+    var speedFactor: Double = 2.0
 
-    // Audio
     var targetLUFS: Double = -16
     var gainDB: Double = 0
     var fadeInSec: Double = 0
     var fadeOutSec: Double = 0
     var downmix: DownmixMode = .stereo
 
-    // GIF / WebP
     var gifFormat: GifFormat = .gif
     var gifFps: Int = 12
     var gifWidth: Int = 480
 
-    // Poster / contact sheet
     var posterTime: String = "00:00:01"
     var sheetColumns: Int = 4
     var sheetRows: Int = 4
 
-    // Smart "most compatible" operation
     var compatibleQuality: CompatibleQuality = .visuallyLossless
 
-    // Image conversion
     var imageFormat: ImageFormat = .jpg
-    var imageQuality: Int = 90        // 1–100, higher = better (JPEG/WebP)
-    var imageMaxWidth: Int = 0        // 0 = keep original size
+    var imageQuality: Int = 90
+    var imageMaxWidth: Int = 0
 
-    // Subtitles
     var subtitleFile: String = ""
 
-    // Custom
     var customArgs: String = ""
 
-    // Output
     var outputDir: String = NSString(string: "~/Downloads").expandingTildeInPath
 
     static let `default` = ConvertOptions()
 
     var expandedOutputDir: String { (outputDir as NSString).expandingTildeInPath }
 
-    /// Why the operation can't start yet, or nil when the settings are complete.
     var problem: String? {
         func badTime(_ text: String) -> Bool {
             !text.trimmingCharacters(in: .whitespaces).isEmpty && Format.seconds(from: text) == nil
@@ -371,6 +345,13 @@ struct ConvertOptions: Codable, Equatable, Sendable {
             }
         case .posterFrame:
             if Format.seconds(from: posterTime) == nil { return String(localized: "Enter times as seconds or HH:MM:SS.") }
+        case .transcode:
+            if container == .webm, ![.vp9, .av1, .copy].contains(videoCodec) || ![.opus, .copy].contains(audioCodec) {
+                return String(localized: "WebM needs VP9 or AV1 video and Opus audio.")
+            }
+            if videoCodec == .prores, container != .mov, container != .mkv {
+                return String(localized: "ProRes needs a MOV or MKV container.")
+            }
         case .softSubtitles:
             if subtitleFile.isEmpty { return String(localized: "Choose a subtitle file.") }
         case .fade:
@@ -385,7 +366,6 @@ struct ConvertOptions: Codable, Equatable, Sendable {
         return nil
     }
 
-    /// Short human summary of the settings, for preset rows.
     var summary: String {
         switch operation {
         case .compatible:

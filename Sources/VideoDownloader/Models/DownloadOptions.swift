@@ -1,6 +1,5 @@
 import Foundation
 
-/// Quality / track selection preset. The single source of truth for "what to grab".
 enum QualityPreset: String, CaseIterable, Codable, Identifiable, Sendable {
     case best
     case p2160
@@ -24,7 +23,6 @@ enum QualityPreset: String, CaseIterable, Codable, Identifiable, Sendable {
         }
     }
 
-    /// Max height cap used inside the yt-dlp format string (nil = no cap).
     var heightCap: Int? {
         switch self {
         case .best, .audioOnly: return nil
@@ -44,8 +42,6 @@ enum AudioFormat: String, CaseIterable, Codable, Identifiable, Sendable {
     var id: String { rawValue }
     var label: String { rawValue.uppercased() }
 
-    /// Lossy formats have a meaningful bitrate; FLAC/WAV are lossless so bitrate
-    /// selection doesn't apply to them.
     var isLossy: Bool {
         switch self {
         case .mp3, .m4a, .opus: return true
@@ -54,20 +50,17 @@ enum AudioFormat: String, CaseIterable, Codable, Identifiable, Sendable {
     }
 }
 
-/// Preferred output container for video. `.auto` lets yt-dlp choose / merge natively.
 enum Container: String, CaseIterable, Codable, Identifiable, Sendable {
     case auto, mp4, mov, mkv, webm
     var id: String { rawValue }
     var label: String { self == .auto ? String(localized: "Automatic") : rawValue.uppercased() }
 }
 
-/// Which video/audio codecs to prefer. Independent of resolution — picks *how* the
-/// chosen resolution is encoded, trading compatibility vs. file size vs. quality.
 enum CodecPreset: String, CaseIterable, Codable, Identifiable, Sendable {
-    case mostCompatible    // H.264 + AAC, no re-encode — plays in QuickTime/iOS/everywhere
-    case bestQuality       // highest-bitrate streams regardless of codec
-    case smaller           // prefer AV1/VP9 — smaller files, modern players only
-    case forceH264         // re-encode to H.264/AAC MP4 — guaranteed playback, slow
+    case mostCompatible
+    case bestQuality
+    case smaller
+    case forceH264
 
     var id: String { rawValue }
 
@@ -81,60 +74,48 @@ enum CodecPreset: String, CaseIterable, Codable, Identifiable, Sendable {
     }
 }
 
-/// Browser to pull cookies from (for age-restricted / private / members content).
 enum CookieBrowser: String, CaseIterable, Codable, Identifiable, Sendable {
     case none, safari, chrome, brave, edge, firefox, chromium, opera, vivaldi
     var id: String { rawValue }
     var label: String { self == .none ? String(localized: "None") : rawValue.capitalized }
 }
 
-/// All download configuration. Pure data — `ArgumentsBuilder` turns it into yt-dlp args.
 struct DownloadOptions: Codable, Equatable, Sendable {
     var quality: QualityPreset = .best
 
-    // Audio extraction
     var audioFormat: AudioFormat = .mp3
-    var audioBitrate: Int? = nil          // kbps; nil = best/source
+    var audioBitrate: Int? = nil
 
-    // Video container & codec preference
     var container: Container = .auto
     var codecPreset: CodecPreset = .mostCompatible
 
-    // Subtitles
     var downloadSubs: Bool = false
     var autoSubs: Bool = false
-    var subLangs: String = "en"           // comma list, or "all"
+    var subLangs: String = "en"
     var embedSubs: Bool = true
 
-    // Metadata / chapters / thumbnail
     var embedMetadata: Bool = true
     var embedThumbnail: Bool = true
     var embedChapters: Bool = true
 
-    // SponsorBlock
     var sponsorBlockRemove: Bool = false
-    var sponsorBlockCategories: String = "sponsor"   // comma list
+    var sponsorBlockCategories: String = "sponsor"
 
-    // ffmpeg post-processing
-    var normalizeAudio: Bool = false                 // EBU R128 loudnorm
-    var webOptimize: Bool = false                    // +faststart (mp4/mov)
+    var normalizeAudio: Bool = false
+    var webOptimize: Bool = false
 
-    // Sections / clip
-    var sectionRange: String = ""         // e.g. "*00:01:00-00:02:30" (empty = full)
+    var sectionRange: String = ""
 
-    // Output
     var outputTemplate: String = "%(title)s [%(id)s].%(ext)s"
     var outputDir: String = NSString(string: "~/Downloads").expandingTildeInPath
 
-    // Network / behavior
     var concurrentFragments: Int = 4
-    var rateLimit: String = ""            // e.g. "2M" (empty = unlimited)
+    var rateLimit: String = ""
     var useArchive: Bool = false
     var cookieBrowser: CookieBrowser = .none
 
-    // Power user
-    var customFormat: String = ""         // overrides quality if non-empty
-    var extraArgs: String = ""            // raw extra flags, space-split
+    var customFormat: String = ""
+    var extraArgs: String = ""
 
     static let `default` = DownloadOptions()
 

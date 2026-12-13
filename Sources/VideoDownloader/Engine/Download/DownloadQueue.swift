@@ -1,7 +1,6 @@
 import Foundation
 import Observation
 
-/// Owns the download list (queue and history) and runs up to `maxConcurrent` jobs.
 @Observable @MainActor
 final class DownloadQueue {
     private(set) var jobs: [DownloadJob] = []
@@ -14,7 +13,6 @@ final class DownloadQueue {
         }
     }
 
-    /// Called whenever a job reaches an end state, and when the queue runs empty.
     @ObservationIgnored var onJobEnded: @MainActor (DownloadJob) -> Void = { _ in }
 
     @ObservationIgnored private var running: [UUID: Task<Void, Never>] = [:]
@@ -22,6 +20,7 @@ final class DownloadQueue {
     @ObservationIgnored private let historyURL: URL?
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private var saveTask: Task<Void, Never>?
+    @ObservationIgnored private var temporaries: Set<URL> = []
 
     init(tools: ToolManager, historyURL: URL?, defaults: UserDefaults = .standard) {
         self.tools = tools
@@ -38,23 +37,17 @@ final class DownloadQueue {
     var queuedCount: Int { jobs.count { $0.state == .queued } }
     var hasWork: Bool { jobs.contains { !$0.state.isFinished } }
 
-    /// Average progress of the running jobs, for the Dock tile.
     var overallFraction: Double? {
         let active = jobs.filter { $0.state.isActive }
         guard !active.isEmpty else { return nil }
         return active.reduce(0) { $0 + ($1.fraction ?? 0) } / Double(active.count)
     }
 
-    // MARK: Commands
-
-    /// Adds a download, unless the same link with the same settings is already pending.
     @discardableResult
     func add(url: String, options: DownloadOptions, title: String? = nil) -> DownloadJob? {
         add([(url, title)], options: options).first
     }
 
-    /// Adds several links at once. They appear on top of the list and run in the
-    /// order given. Returns the jobs that were actually added.
     @discardableResult
     func add(_ items: [(url: String, title: String?)], options: DownloadOptions) -> [DownloadJob] {
         var pending = Set(jobs.filter { !$0.state.isFinished && $0.options == options }.map(\.url))
@@ -71,7 +64,7 @@ final class DownloadQueue {
         isPaused = true
         for job in jobs where job.state.isActive {
             stop(job)
-            job.state = .queued   // resumes later; yt-dlp continues the partial file
+            job.state = .queued
             job.speed = 0
             job.eta = nil
         }
@@ -104,7 +97,6 @@ final class DownloadQueue {
         pump()
     }
 
-    /// Removes entries from the list. Downloaded files stay on disk.
     func remove(_ ids: Set<UUID>) {
         for job in jobs where ids.contains(job.id) { stop(job) }
         jobs.removeAll { ids.contains($0.id) }
@@ -117,15 +109,13 @@ final class DownloadQueue {
         save()
     }
 
-    /// Stops all processes (app is quitting) and writes the history.
     func shutdown() {
         isPaused = true
         for job in jobs where running[job.id] != nil { stop(job) }
+        temporaries.forEach { try? FileManager.default.removeItem(at: $0) }
         saveTask?.cancel()
         write()
     }
-
-    // MARK: Scheduling
 
     private func stop(_ job: DownloadJob) {
         running.removeValue(forKey: job.id)?.cancel()
@@ -133,7 +123,6 @@ final class DownloadQueue {
 
     private func pump() {
         guard !isPaused else { return }
-        // Oldest first; within one batch from top to bottom.
         while running.count < maxConcurrent,
               let next = jobs.filter({ $0.state == .queued && running[$0.id] == nil })
                   .min(by: { $0.added < $1.added }) {
@@ -147,7 +136,7 @@ final class DownloadQueue {
         do {
             outcome = try await perform(job)
         } catch is CancellationError {
-            return   // cancel/pause/remove already set the state
+            return
         } catch {
             outcome = .failed(error.localizedDescription)
         }
@@ -192,7 +181,6 @@ final class DownloadQueue {
                         continue
                     }
                     guard let overall = progress.update(formatID: p.formatID, fraction: done / total) else { continue }
-                    // Four updates a second are plenty and keep the numbers readable.
                     guard p.finished || ContinuousClock.now - lastUpdate > .milliseconds(250) else { continue }
                     lastUpdate = .now
                     job.state = .running
@@ -248,6 +236,7 @@ final class DownloadQueue {
             for (index, path) in files.enumerated() {
                 let result = try await DownloadPostProcessor.run(
                     file: URL(filePath: path), options: job.options, paths: paths, runner: runner,
+                    onTemporary: { temporaries.insert($0) },
                     onStage: { job.state = .processing($0); job.fraction = nil },
                     onProgress: { job.fraction = $0 },
                     onLog: { job.appendLog($0) })
@@ -261,8 +250,6 @@ final class DownloadQueue {
         job.fraction = 1
         return .completed
     }
-
-    // MARK: History
 
     private func save() {
         saveTask?.cancel()

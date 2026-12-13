@@ -1,11 +1,9 @@
 import Foundation
 
 struct ReleaseAsset: Sendable, Equatable {
-    /// Executable this asset provides.
     var executable: String
     var url: URL
     var checksumURL: URL
-    /// File name as listed in the checksum file.
     var checksumName: String
     var isZip: Bool
 }
@@ -19,8 +17,6 @@ protocol ReleaseSource: Sendable {
     func latest(of tool: Tool) async throws -> ToolRelease
 }
 
-/// Looks up the newest releases without any API key or rate limit: every provider
-/// answers a "latest" URL with a redirect that names the version.
 struct OnlineReleaseSource: ReleaseSource {
 
     func latest(of tool: Tool) async throws -> ToolRelease {
@@ -54,7 +50,6 @@ struct OnlineReleaseSource: ReleaseSource {
             for name in tool.executables {
                 let file = try await redirect(from: url(
                     "https://ffmpeg.martin-riedl.de/redirect/latest/macos/arm64/release/\(name).zip"))
-                // …/download/macos/arm64/1795207104_9.1/ffmpeg.zip
                 let folder = file.deletingLastPathComponent().lastPathComponent
                 guard let version = folder.split(separator: "_").last, folder.contains("_") else {
                     throw ToolError.failed(String(localized: "Unexpected answer from the FFmpeg server."))
@@ -85,7 +80,6 @@ struct OnlineReleaseSource: ReleaseSource {
         return target.lastPathComponent
     }
 
-    /// The `Location` of a redirecting URL, without following it.
     func redirect(from url: URL) async throws -> URL {
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
         request.setValue("VideoDownloader", forHTTPHeaderField: "User-Agent")

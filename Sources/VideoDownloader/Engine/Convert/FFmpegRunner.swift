@@ -7,7 +7,6 @@ struct FFmpegProgress: Sendable, Equatable {
     var eta: Double?
 }
 
-/// Parses `-progress pipe:1` output (`key=value` blocks ending in `progress=…`).
 struct FFmpegProgressParser {
     private var pending = FFmpegProgress()
     let duration: Double?
@@ -42,7 +41,6 @@ struct FFmpegProgressParser {
 struct LoudnormMeasurement: Equatable, Sendable {
     var inputI, inputTP, inputLRA, inputThresh, targetOffset: String
 
-    /// loudnorm prints its JSON object at the end of stderr.
     static func parse(_ log: String) -> LoudnormMeasurement? {
         guard let start = log.range(of: "{", options: .backwards),
               let end = log.range(of: "}", options: .backwards),
@@ -56,7 +54,6 @@ struct LoudnormMeasurement: Equatable, Sendable {
     }
 }
 
-/// Runs one FFmpeg invocation with live progress. Cancelling the task stops FFmpeg.
 struct FFmpegRunner: Sendable {
     var ffmpeg: URL
 

@@ -1,8 +1,6 @@
 import Foundation
 import Observation
 
-/// Single source of truth for which engines are installed, which versions exist
-/// upstream and what is currently being updated.
 @Observable @MainActor
 final class ToolManager {
     enum Activity: Equatable {
@@ -18,7 +16,6 @@ final class ToolManager {
         var activity: Activity = .idle
         var error: String?
         var hasManagedCopy = false
-        /// Another installation to return to if the downloaded copy is removed.
         var hasFallback = false
     }
 
@@ -35,10 +32,8 @@ final class ToolManager {
             needsAutoInstallChoice = false
         }
     }
-    /// True until the user has decided about automatic installation (first launch).
     private(set) var needsAutoInstallChoice: Bool
 
-    /// True while downloads or conversions are running; engines are swapped afterwards.
     @ObservationIgnored var isBusy: @MainActor () -> Bool = { false }
 
     @ObservationIgnored private let locator: ToolLocator
@@ -56,7 +51,7 @@ final class ToolManager {
         self.autoCheck = defaults.object(forKey: "Engines.autoCheck") as? Bool ?? true
         self.autoInstall = defaults.bool(forKey: "Engines.autoInstall")
         self.needsAutoInstallChoice = defaults.object(forKey: "Engines.autoInstall") == nil
-        // Usable immediately; versions are filled in by `refreshInstalled()`.
+        installer.removeUnfinished()
         for tool in Tool.allCases {
             let found = locator.installations(of: tool)
             states[tool]?.installation = found.first
@@ -75,9 +70,10 @@ final class ToolManager {
                          deno: self[.deno].installation?.executables["deno"])
     }
 
-    /// Waits for the first version scan, so jobs start with the right binaries.
     func readyPaths() async -> ToolPaths {
-        if !isReady { await refreshInstalled() }
+        if !isReady {
+            if let refreshTask { await refreshTask.value } else { await refreshInstalled() }
+        }
         return paths
     }
 
@@ -93,12 +89,8 @@ final class ToolManager {
     var updatable: [Tool] { Tool.allCases.filter(hasUpdate) }
     var isWorking: Bool { Tool.allCases.contains { self[$0].activity != .idle } }
 
-    // One plain task per engine, each writing only its own state. A task group that
-    // returns `(Tool, …)` tuples is miscompiled in optimised builds (Swift 6.4):
-    // every result arrives labelled with the same engine.
-
     func refreshInstalled() async {
-        if let refreshTask { return await refreshTask.value }
+        while let running = refreshTask { await running.value }
         let task = Task {
             await forEach(Tool.allCases) { tool in
                 let scan = await Self.scan(tool, locator: self.locator)
@@ -107,10 +99,10 @@ final class ToolManager {
                 self.states[tool]?.hasFallback = scan.hasFallback
             }
             isReady = true
+            refreshTask = nil
         }
         refreshTask = task
         await task.value
-        refreshTask = nil
     }
 
     private nonisolated static func scan(
@@ -127,7 +119,6 @@ final class ToolManager {
     }
 
     func checkForUpdates() async {
-        // Marked first: reading the installed versions can take seconds too.
         let tools = Tool.allCases.filter { self[$0].activity == .idle }
         for tool in tools {
             states[tool]?.activity = .checking
@@ -146,12 +137,10 @@ final class ToolManager {
         if autoInstall { await installAll() }
     }
 
-    /// The answer to the first-launch question. "Yes" installs right away.
     func chooseAutoInstall(_ enabled: Bool) async {
         autoInstall = enabled
         guard enabled else { return }
-        autoCheck = true   // nothing gets installed without looking for it
-        // A check that is still running installs on its own when it finishes.
+        autoCheck = true
         guard !Tool.allCases.contains(where: { self[$0].activity == .checking }) else { return }
         if lastChecked == nil { await checkForUpdates() } else { await installAll() }
     }
@@ -160,7 +149,6 @@ final class ToolManager {
         await forEach(updatable) { await self.install($0) }
     }
 
-    /// Runs the work for all engines concurrently and waits for all of them.
     private func forEach(_ tools: [Tool], _ work: @escaping @MainActor (Tool) async -> Void) async {
         let tasks = tools.map { tool in Task { await work(tool) } }
         for task in tasks { await task.value }
@@ -192,7 +180,6 @@ final class ToolManager {
     }
 
     private func showProgress(_ fraction: Double, for tool: Tool) {
-        // Updates arrive out of order; the bar only moves forward.
         if case .downloading(let old) = self[tool].activity, fraction > old {
             states[tool]?.activity = .downloading(fraction)
         }

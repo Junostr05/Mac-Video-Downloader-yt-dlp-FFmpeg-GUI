@@ -17,7 +17,6 @@ enum SponsorCategory: String, CaseIterable, Identifiable {
     }
 }
 
-/// Composes and parses the `*start-end` form of `--download-sections`.
 enum ClipRange {
     static func split(_ range: String) -> (start: String, end: String) {
         guard range.hasPrefix("*") else { return ("", "") }

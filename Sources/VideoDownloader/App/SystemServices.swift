@@ -2,10 +2,8 @@ import AppKit
 import Observation
 import UserNotifications
 
-/// Posts notifications for work that finishes while the app is in the background.
 @MainActor
 final class Notifier {
-    /// The notification centre requires a real app bundle (not `swift run`/tests).
     private var center: UNUserNotificationCenter? {
         Bundle.main.bundleURL.pathExtension == "app" ? .current() : nil
     }
@@ -24,18 +22,31 @@ final class Notifier {
     }
 }
 
-/// Keeps the Dock badge current and the Mac awake while work is running.
 @MainActor
 final class ActivityIndicator {
     private var activity: NSObjectProtocol?
+
     private var task: Task<Void, Never>?
 
-    func observe(_ model: AppModel) {
-        task = Task { [weak self] in
-            for await count in Observations({ model.activeCount }) {
-                self?.update(count)
+    func observe(_ activeCount: @escaping @MainActor () -> Int) {
+        if #available(macOS 26, *) {
+            task = Task { [weak self] in
+                for await count in Observations({ activeCount() }) {
+                    self?.update(count)
+                }
             }
+        } else {
+            track(activeCount)
         }
+    }
+
+    private func track(_ activeCount: @escaping @MainActor () -> Int) {
+        let count = withObservationTracking {
+            activeCount()
+        } onChange: { [weak self] in
+            Task { @MainActor in self?.track(activeCount) }
+        }
+        update(count)
     }
 
     private func update(_ count: Int) {

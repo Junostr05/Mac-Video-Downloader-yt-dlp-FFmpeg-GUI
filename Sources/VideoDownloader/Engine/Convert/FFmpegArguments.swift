@@ -1,14 +1,9 @@
 import Foundation
 
-/// Pure recipe builder: `ConvertOptions` → FFmpeg arguments.
 enum FFmpegArguments {
 
-    /// H.264/H.265 with 4:2:0 require even dimensions.
     static let evenSize = "scale=trunc(iw/2)*2:trunc(ih/2)*2"
 
-    // MARK: Output naming
-
-    /// The desired output path. The queue makes it unique before writing.
     static func outputURL(input: URL, options: ConvertOptions) -> URL {
         let folder = URL(filePath: options.expandedOutputDir, directoryHint: .isDirectory)
         let stem = input.deletingPathExtension().lastPathComponent
@@ -18,6 +13,11 @@ enum FFmpegArguments {
 
     private static func suffixAndExtension(input: URL, options o: ConvertOptions) -> (String, String) {
         let original = input.pathExtension.isEmpty ? "mp4" : input.pathExtension.lowercased()
+        let isAudio = MediaKind.of(input) == .audio
+        let audio = ["mp3", "m4a", "aac", "flac", "wav", "aif", "aiff", "opus", "ogg", "oga"].contains(original)
+            ? original : "m4a"
+        let kept = isAudio ? audio : original
+        let h264 = ["mp4", "mov", "mkv", "m4v"].contains(original) ? original : "mp4"
         return switch o.operation {
         case .compatible:
             switch MediaKind.of(input) {
@@ -27,31 +27,27 @@ enum FFmpegArguments {
             }
         case .convertImage:   ("", o.imageFormat.fileExt)
         case .transcode:      ("", o.container.rawValue)
-        case .trim:           ("_trim", original)
-        case .resize:         ("_\(o.resizeHeight)p", original)
-        case .crop:           ("_crop", original)
-        case .rotate:         ("_rotated", original)
-        case .speed:          ("_\(o.speedFactor.formatted(.number.precision(.fractionLength(0...2))))x", original)
+        case .trim:           ("_trim", isAudio ? audio : o.trimLossless ? original : h264)
+        case .resize:         ("_\(o.resizeHeight)p", h264)
+        case .crop:           ("_crop", h264)
+        case .rotate:         ("_rotated", h264)
+        case .speed:          ("_\(o.speedFactor.formatted(.number.precision(.fractionLength(0...2))))x", isAudio ? audio : h264)
         case .extractAudio:   ("", o.audioCodec.fileExt)
-        case .normalizeAudio: ("_normalized", original)
-        case .gain:           ("_gain", original)
-        case .fade:           ("_fade", original)
-        case .downmix:        ("_\(o.downmix.rawValue)", original)
-        case .removeSilence:  ("_nosilence", original)
+        case .normalizeAudio: ("_normalized", kept)
+        case .gain:           ("_gain", kept)
+        case .fade:           ("_fade", kept)
+        case .downmix:        ("_\(o.downmix.rawValue)", kept)
+        case .removeSilence:  ("_nosilence", kept)
         case .gif:            ("", o.gifFormat.rawValue)
         case .posterFrame:    ("_frame", "png")
         case .contactSheet:   ("_sheet", "png")
-        case .burnSubtitles:  ("_subbed", original)
+        case .burnSubtitles:  ("_subbed", h264)
         case .softSubtitles:  ("_softsub", original)
         case .custom:         ("_out", original)
         case .inspect:        ("", original)
         }
     }
 
-    // MARK: Recipes
-
-    /// Arguments for single-pass operations. Loudness normalisation and auto-crop
-    /// need an analysis pass first and are orchestrated by `ConvertExecutor`.
     static func arguments(input: URL, output: URL, options o: ConvertOptions,
                           duration: Double?, subtitles: URL? = nil) -> [String] {
         let i = input.path, out = output.path
@@ -86,31 +82,40 @@ enum FFmpegArguments {
             if o.videoCodec != .copy && o.videoCodec != .prores {
                 a += ["-vf", evenSize, "-pix_fmt", "yuv420p"]
             }
-            if o.videoCodec == .h265 { a += ["-tag:v", "hvc1"] }   // QuickTime needs this tag
+            if o.videoCodec == .h265 { a += ["-tag:v", "hvc1"] }
             return a + audioCodec(o) + fast + [out]
 
         case .trim:
             var a: [String] = []
-            // Input seeking is fast and, when re-encoding, still frame accurate.
             if !o.trimStart.isEmpty { a += ["-ss", o.trimStart] }
             if !o.trimEnd.isEmpty { a += ["-to", o.trimEnd] }
             a += ["-i", i]
-            a += o.trimLossless ? ["-map", "0", "-c", "copy", "-avoid_negative_ts", "make_zero"]
-                : ["-c:v", "libx264", "-crf", "18", "-preset", "veryfast", "-vf", evenSize,
-                   "-c:a", "aac", "-b:a", "192k"]
+            if o.trimLossless {
+                a += ["-map", "0", "-c", "copy", "-avoid_negative_ts", "make_zero"]
+            } else if MediaKind.of(input) == .audio {
+                a += ["-vn"] + audioFor(output)
+            } else {
+                a += ["-c:v", "libx264", "-crf", "18", "-preset", "veryfast", "-vf", evenSize,
+                      "-c:a", "aac", "-b:a", "192k"]
+            }
             return a + fast + [out]
 
         case .resize:
-            return ["-i", i, "-vf", "scale=-2:\(o.resizeHeight / 2 * 2)"] + quickVideo + ["-c:a", "copy"] + fast + [out]
+            return ["-i", i, "-vf", "scale=-2:\(o.resizeHeight / 2 * 2)"] + quickVideo
+                + carriedAudio(input, output) + fast + [out]
 
         case .crop:
             return ["-i", i, "-vf", "crop=\(o.cropW):\(o.cropH):\(o.cropX):\(o.cropY)"]
-                + quickVideo + ["-c:a", "copy"] + fast + [out]
+                + quickVideo + carriedAudio(input, output) + fast + [out]
 
         case .rotate:
-            return ["-i", i, "-vf", rotation(o.rotate) + "," + evenSize] + quickVideo + ["-c:a", "copy"] + fast + [out]
+            return ["-i", i, "-vf", rotation(o.rotate) + "," + evenSize] + quickVideo
+                + carriedAudio(input, output) + fast + [out]
 
         case .speed:
+            if MediaKind.of(input) == .audio {
+                return ["-i", i, "-vn", "-filter:a", tempo(o.speedFactor)] + audioFor(output) + fast + [out]
+            }
             return ["-i", i, "-filter:v", "setpts=PTS/\(o.speedFactor),\(evenSize)",
                     "-filter:a", tempo(o.speedFactor)] + quickVideo
                 + audioFor(output) + fast + [out]
@@ -161,12 +166,16 @@ enum FFmpegArguments {
                     "-frames:v", "1", "-update", "1", out]
 
         case .burnSubtitles:
-            // `subtitles` is a symlink with a harmless name, so no filter escaping is needed.
             return ["-i", i, "-vf", "subtitles=\((subtitles ?? input).path),\(evenSize)",
-                    "-c:v", "libx264", "-crf", "20", "-preset", "veryfast", "-c:a", "copy"] + fast + [out]
+                    "-c:v", "libx264", "-crf", "20", "-preset", "veryfast"]
+                + carriedAudio(input, output) + fast + [out]
 
         case .softSubtitles:
-            let codec = output.pathExtension.lowercased() == "mkv" ? "srt" : "mov_text"
+            let codec = switch output.pathExtension.lowercased() {
+            case "mkv": "srt"
+            case "webm": "webvtt"
+            default: "mov_text"
+            }
             return ["-i", i, "-i", o.subtitleFile, "-map", "0", "-map", "1", "-c", "copy", "-c:s", codec, out]
 
         case .custom:
@@ -184,7 +193,6 @@ enum FFmpegArguments {
     static func loudnormApply(input: URL, output: URL, target: Double, measured m: LoudnormMeasurement) -> [String] {
         let filter = "loudnorm=I=\(target):TP=-1.5:LRA=11:measured_I=\(m.inputI):measured_TP=\(m.inputTP)"
             + ":measured_LRA=\(m.inputLRA):measured_thresh=\(m.inputThresh):offset=\(m.targetOffset):linear=true"
-        // loudnorm upsamples internally to 192 kHz; bring it back to 48 kHz.
         return ["-i", input.path, "-af", filter, "-ar", "48000", "-c:v", "copy"]
             + audioFor(output) + faststart(output) + [output.path]
     }
@@ -194,15 +202,14 @@ enum FFmpegArguments {
     }
 
     static func cropApply(input: URL, output: URL, crop: String) -> [String] {
-        ["-i", input.path, "-vf", crop] + quickVideo + ["-c:a", "copy"] + faststart(output) + [output.path]
+        ["-i", input.path, "-vf", crop] + quickVideo + carriedAudio(input, output)
+            + faststart(output) + [output.path]
     }
 
-    /// Last `crop=W:H:X:Y` printed by cropdetect.
     static func detectedCrop(in log: String) -> String? {
         log.matches(of: /crop=\d+:\d+:\d+:\d+/).last.map { String($0.0) }
     }
 
-    /// Human-readable preview for "copy command".
     static func command(input: URL, options: ConvertOptions) -> String {
         let output = outputURL(input: input, options: options)
         switch options.operation {
@@ -217,11 +224,8 @@ enum FFmpegArguments {
         }
     }
 
-    // MARK: Building blocks
-
     private static let quickVideo = ["-c:v", "libx264", "-crf", "20", "-preset", "veryfast"]
 
-    /// An audio encoder that the output container actually accepts.
     static func audioFor(_ output: URL) -> [String] {
         switch output.pathExtension.lowercased() {
         case "mp3": ["-c:a", "libmp3lame", "-b:a", "192k"]
@@ -231,6 +235,11 @@ enum FFmpegArguments {
         case "opus", "ogg", "oga", "webm": ["-c:a", "libopus", "-b:a", "160k"]
         default: ["-c:a", "aac", "-b:a", "192k"]
         }
+    }
+
+    private static func carriedAudio(_ input: URL, _ output: URL) -> [String] {
+        input.pathExtension.lowercased() == output.pathExtension.lowercased()
+            ? ["-c:a", "copy"] : ["-c:a", "aac", "-b:a", "192k"]
     }
 
     private static func filterAudio(_ input: URL, _ output: URL, _ filter: String) -> [String] {
@@ -280,7 +289,6 @@ enum FFmpegArguments {
         return Int((31 - Double(clamped - 1) / 99 * 29).rounded())
     }
 
-    /// `atempo` accepts 0.5–2.0 per stage, so chain stages for other factors.
     static func tempo(_ factor: Double) -> String {
         var rest = factor
         var stages: [String] = []

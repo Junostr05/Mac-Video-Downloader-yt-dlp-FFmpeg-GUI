@@ -5,7 +5,7 @@
 Native macOS-App für Apple Silicon: Videos und Ton mit **yt-dlp** laden und mit **FFmpeg**
 konvertieren, ohne Terminal.
 
-*A native macOS GUI for yt-dlp and FFmpeg on Apple Silicon (macOS 27). Interface in English and German.*
+*A native macOS GUI for yt-dlp and FFmpeg on Apple Silicon (macOS 15.5 or later). Interface in English and German.*
 
 ## Installieren
 
@@ -16,7 +16,7 @@ konvertieren, ohne Terminal.
 4. Beim ersten Start **Automatisch installieren** wählen. Die App lädt dann yt-dlp, FFmpeg und
    Deno (rund 135 MB); sie sind nicht im DMG enthalten.
 
-**Voraussetzungen:** macOS 27, M1 oder neuer.
+**Voraussetzungen:** macOS 15.5 oder neuer, M1 oder neuer. Liquid Glass gibt es ab macOS 26; darunter sieht die App klassisch aus. Auf macOS 15 wurde sie noch nicht auf einem echten Gerät getestet.
 
 ## Funktionen
 
@@ -108,7 +108,7 @@ Sources/VideoDownloader/
   Models/     Optionen und Zustände
   Support/    Links, Formatierung, Speichern
   Views/      Downloads/, Convert/, Settings/, Components/
-Tests/        39 Tests, inklusive echter Läufe mit den Engines
+Tests/        46 Tests, inklusive echter Läufe mit den Engines
 Packaging/    Build-Skripte, Info.plist, App-Symbol, Übersetzungen
 docs/         Entwurf und Prüfliste
 ```

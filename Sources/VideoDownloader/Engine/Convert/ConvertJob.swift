@@ -1,7 +1,6 @@
 import Foundation
 import Observation
 
-/// A file waiting to be converted; probes itself so the row can describe it.
 @Observable @MainActor
 final class StagedFile: Identifiable {
     let id = UUID()

@@ -3,8 +3,6 @@ import Foundation
 import Testing
 @testable import VideoDownloader
 
-/// Exercises the real download → verify → swap pipeline with `file:` URLs and a
-/// stand-in binary, so nothing is fetched from the internet.
 @Suite struct Installing {
     private func release(in folder: URL, version: String, reports: String? = nil,
                          corruptChecksum: Bool = false) throws -> ToolRelease {
@@ -41,7 +39,6 @@ import Testing
     @Test(arguments: [true, false]) func brokenDownloadKeepsTheOldVersion(badChecksum: Bool) async throws {
         let (folder, locator, installer) = try setUp()
         try installer.activate(try await installer.stage(.ytdlp, release: release(in: folder, version: "2026.01.01")) { _ in })
-        // Either tampered content, or a binary that doesn't report the promised version.
         let bad = try release(in: folder, version: "2026.03.03",
                               reports: badChecksum ? nil : "garbage", corruptChecksum: badChecksum)
         await #expect(throws: (any Error).self) {
@@ -51,7 +48,6 @@ import Testing
         #expect(try FileManager.default.contentsOfDirectory(atPath: locator.managedRoot.path) == ["ytdlp"])
     }
 
-    /// FFmpeg arrives as two zip archives that must be swapped in together.
     @Test func installsZippedPairTogetherOrNotAtAll() async throws {
         let (folder, locator, installer) = try setUp()
         func asset(_ name: String, version: String) async throws -> ReleaseAsset {
@@ -74,7 +70,6 @@ import Testing
         let installed = try #require(locator.installations(of: .ffmpeg).first)
         #expect(Set(installed.executables.keys) == ["ffmpeg", "ffprobe"])
 
-        // Second asset is missing: the pair that works must stay untouched.
         var broken = ToolRelease(version: "9.2", assets: [try await asset("ffmpeg", version: "9.2"),
                                                            try await asset("ffprobe", version: "9.2")])
         broken.assets[1].url = folder.appending(path: "gone.zip")
@@ -83,7 +78,6 @@ import Testing
         #expect(Tool.ffmpeg.parseVersion(try await ProcessRunner.capture(ffmpeg, ["-version"]).stdout) == "9.1")
     }
 
-    /// Every answer must end up at the engine it was asked for, in any order.
     @MainActor @Test func eachEngineGetsItsOwnAnswer() async throws {
         let (_, locator, _) = try setUp()
         struct PerTool: ReleaseSource {
@@ -125,7 +119,6 @@ import Testing
         await manager.chooseAutoInstall(automatic)
         #expect(!manager.needsAutoInstallChoice)
         #expect((manager[.ytdlp].installation != nil) == automatic)
-        // Never asked a second time.
         #expect(!ToolManager(locator: locator, source: source, defaults: defaults).needsAutoInstallChoice)
     }
 
@@ -148,7 +141,6 @@ import Testing
         #expect(manager[.ytdlp].installation?.version == "2026.05.05")
         #expect(manager[.ytdlp].installation?.source == .updated)
         #expect(!manager.hasUpdate(.ytdlp))
-        // It is the only copy, so reverting must not delete it.
         await manager.revert(.ytdlp)
         #expect(manager[.ytdlp].installation?.version == "2026.05.05")
     }

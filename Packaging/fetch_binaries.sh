@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Downloads the engines that get bundled into the app (Apple Silicon) and verifies
-# each one against its published SHA-256. Run before build_app.sh.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"

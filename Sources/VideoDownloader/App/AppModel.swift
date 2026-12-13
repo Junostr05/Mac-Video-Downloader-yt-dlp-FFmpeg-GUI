@@ -38,7 +38,6 @@ enum SidebarItem: String, Hashable, CaseIterable, Identifiable {
 
 enum SettingsTab: Hashable { case general, engines }
 
-/// Result of checking the link in the input field.
 enum PreviewState: Equatable {
     case idle
     case loading(String)
@@ -53,7 +52,6 @@ struct PendingPlaylist: Identifiable {
     var options: DownloadOptions
 }
 
-/// Composition root and UI state.
 @Observable @MainActor
 final class AppModel {
     let tools: ToolManager
@@ -81,7 +79,6 @@ final class AppModel {
     private(set) var expandingPlaylists = 0
     var pendingPlaylist: PendingPlaylist?
     var message: String?
-    /// Bumped to move keyboard focus into the link field.
     private(set) var linkFocusRequest = 0
     var updateBannerDismissed = false
 
@@ -107,19 +104,17 @@ final class AppModel {
         convert.onJobEnded = { [weak self] job in self?.conversionEnded(job) }
     }
 
-    /// Scans the installed engines and, unless switched off, looks for updates.
     func start() async {
         if appUpdate.checkAtLaunch { Task { await appUpdate.check() } }
         await tools.refreshInstalled()
         if tools.autoCheck { await tools.checkForUpdates() }
     }
 
-    /// The menu command: unlike the launch check, it always answers.
     func checkForAppUpdate() async {
         switch await appUpdate.check() {
         case .newer:
             appUpdate.dismissed = false
-            if selection == .convert { selection = .all }   // the notice lives there
+            if selection == .convert { selection = .all }
         case .upToDate:
             message = String(localized: "You have the latest version (\(appUpdate.currentVersion ?? "–")).")
         case .failed(let reason):
@@ -127,14 +122,11 @@ final class AppModel {
         }
     }
 
-    // MARK: Links
-
     var links: [String] { Self.links(in: linkText) }
 
     static func links(in text: String) -> [String] {
         let found = LinkExtractor.links(in: text)
         if !found.isEmpty { return found }
-        // yt-dlp search syntax, e.g. "ytsearch3:lofi".
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         return trimmed.prefixMatch(of: /(yt|sc)search\d*:/) != nil ? [trimmed] : []
     }
@@ -144,7 +136,6 @@ final class AppModel {
         linkFocusRequest += 1
     }
 
-    /// Text pasted or dropped onto the window.
     func offer(_ text: String) {
         let found = Self.links(in: text)
         guard !found.isEmpty else {
@@ -161,7 +152,6 @@ final class AppModel {
         submit()
     }
 
-    /// Queues every link in the field.
     func submit() {
         let links = links
         guard !links.isEmpty else {
@@ -199,7 +189,6 @@ final class AppModel {
 
     private func addPlaylist(_ title: String, _ entries: [MediaPreview.Entry], options: DownloadOptions) {
         let playlist = PendingPlaylist(title: title, entries: entries, options: options)
-        // Big lists are worth a second thought.
         if entries.count > 25 { pendingPlaylist = playlist } else { add(playlist) }
     }
 
@@ -211,7 +200,7 @@ final class AppModel {
             if let media = try? await MediaProbe.probe(url: link, options: options, tools: paths), media.isPlaylist {
                 addPlaylist(media.title, media.entries, options: options)
             } else {
-                downloads.add(url: link, options: options)   // let yt-dlp deal with it
+                downloads.add(url: link, options: options)
             }
         }
     }
@@ -240,8 +229,6 @@ final class AppModel {
         }
     }
 
-    // MARK: Convert
-
     func chooseFilesToConvert() {
         let panel = NSOpenPanel()
         panel.canChooseFiles = true
@@ -256,8 +243,6 @@ final class AppModel {
         convert.stage(urls)
         selection = .convert
     }
-
-    // MARK: Presets
 
     var presets: [ConvertPreset] { ConvertPreset.builtIns() + customPresets }
 
@@ -295,8 +280,6 @@ final class AppModel {
                                  options: Storage.merged(optionData, over: ConvertOptions.default))
         }
     }
-
-    // MARK: Lifecycle
 
     var activeCount: Int { downloads.activeCount + convert.activeCount }
 

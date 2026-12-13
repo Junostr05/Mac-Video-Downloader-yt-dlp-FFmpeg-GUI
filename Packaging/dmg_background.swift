@@ -1,6 +1,5 @@
 import AppKit
 
-// Draws the installer window background (660 × 420 pt) at the given scale.
 let scale = CGFloat(Double(CommandLine.arguments[2]) ?? 1)
 let size = NSSize(width: 660, height: 420)
 let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(size.width * scale), pixelsHigh: Int(size.height * scale),
@@ -10,13 +9,10 @@ rep.size = size
 NSGraphicsContext.saveGraphicsState()
 NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
 
-// Light, so Finder's file names stay readable. A hint of the icon's lime.
 NSGradient(starting: NSColor(srgbRed: 0.99, green: 1.00, blue: 0.95, alpha: 1),
            ending: NSColor(srgbRed: 0.93, green: 0.97, blue: 0.76, alpha: 1))!
     .draw(in: NSRect(origin: .zero, size: size), angle: -90)
 
-// Arrow between the two icons (their centres are 170 pt from the top). Everything
-// sits high enough to stay visible when Finder shows its tab and path bars.
 let y = size.height - 170
 let ink = NSColor(srgbRed: 0.08, green: 0.09, blue: 0.06, alpha: 0.8)
 ink.setStroke()

@@ -1,8 +1,6 @@
 import Foundation
 import Observation
 
-/// One download in the queue. Observable per row, so progress updates only redraw
-/// the row that changed.
 @Observable @MainActor
 final class DownloadJob: Identifiable {
     let id: UUID
@@ -16,7 +14,6 @@ final class DownloadJob: Identifiable {
     var thumbnail: URL?
     var height: Int?
     var state: JobState = .queued
-    /// Nil while the total size is unknown.
     var fraction: Double?
     var speed: Double = 0
     var eta: Double?
@@ -34,7 +31,6 @@ final class DownloadJob: Identifiable {
 
     var outputURL: URL? { outputPath.map { URL(filePath: $0) } }
 
-    /// The finished file, if it is still where we left it.
     var existingFile: URL? {
         outputURL.flatMap { FileManager.default.fileExists(atPath: $0.path) ? $0 : nil }
     }
@@ -51,8 +47,6 @@ final class DownloadJob: Identifiable {
         eta = nil
         log = []
     }
-
-    // MARK: History
 
     struct Record: Codable {
         var id: UUID
@@ -83,7 +77,6 @@ final class DownloadJob: Identifiable {
         height = r.height
         size = r.size
         outputPath = r.outputPath
-        // Whatever was in flight when the app quit can be retried.
         state = r.state.isFinished ? r.state : .cancelled
     }
 }

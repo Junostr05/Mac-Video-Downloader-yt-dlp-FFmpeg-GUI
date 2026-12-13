@@ -1,7 +1,5 @@
 import Foundation
 
-/// Finds installations of each tool: app-managed updates, the app bundle, the
-/// development `Vendor/bin` folder and Homebrew.
 struct ToolLocator: Sendable {
     var managedRoot: URL
     var bundledFolders: [URL]
@@ -10,11 +8,12 @@ struct ToolLocator: Sendable {
     static let standard: ToolLocator = {
         var bundled: [URL] = []
         if let resources = Bundle.main.resourceURL { bundled.append(resources.appending(path: "bin")) }
-        // `swift run` / tests: walk up from the working directory to find Vendor/bin.
-        var folder = URL(filePath: FileManager.default.currentDirectoryPath)
-        for _ in 0..<4 {
-            bundled.append(folder.appending(path: "Vendor/bin"))
-            folder.deleteLastPathComponent()
+        if Bundle.main.bundleURL.pathExtension != "app" {
+            var folder = URL(filePath: FileManager.default.currentDirectoryPath)
+            for _ in 0..<4 {
+                bundled.append(folder.appending(path: "Vendor/bin"))
+                folder.deleteLastPathComponent()
+            }
         }
         return ToolLocator(
             managedRoot: Storage.supportDirectory.appending(path: "Engines", directoryHint: .isDirectory),
@@ -26,7 +25,6 @@ struct ToolLocator: Sendable {
         managedRoot.appending(path: tool.rawValue, directoryHint: .isDirectory)
     }
 
-    /// All complete installations, most preferred source first.
     func installations(of tool: Tool) -> [ToolInstallation] {
         var found: [ToolInstallation] = []
         if let managed = installation(tool, names: tool.executables, in: managedFolder(tool), source: .updated) {
@@ -56,9 +54,6 @@ struct ToolLocator: Sendable {
         return ToolInstallation(source: source, executables: executables)
     }
 
-    /// Picks the installation to use. For FFmpeg the app's own builds win over the
-    /// system one (Homebrew's build omits filters such as `subtitles`); for the
-    /// others the newest version wins.
     static func choose(_ tool: Tool, from candidates: [ToolInstallation]) -> ToolInstallation? {
         var pool = candidates
         if tool == .ffmpeg {

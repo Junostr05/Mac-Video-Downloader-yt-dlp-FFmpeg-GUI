@@ -1,6 +1,5 @@
 import Foundation
 
-/// Typed view of one yt-dlp output line.
 enum YTDLPEvent: Equatable {
     struct Progress: Equatable {
         var finished: Bool
@@ -74,8 +73,6 @@ enum YTDLPEvent: Equatable {
     }
 }
 
-/// Combines the per-stream progress of a video+audio download into one value
-/// that never jumps backwards.
 struct StreamProgress: Equatable {
     private var weights: [String: Double] = [:]
     private var fractions: [String: Double] = [:]
@@ -90,10 +87,8 @@ struct StreamProgress: Equatable {
         fractions = [:]
     }
 
-    /// Overall fraction, or nil if this line doesn't belong to a media stream.
     mutating func update(formatID: String?, fraction: Double) -> Double? {
         let id = formatID ?? ""
-        // Subtitle and thumbnail downloads report progress too; ignore them.
         if weights.count > 1 && weights[id] == nil {
             return id.contains("+") ? fraction : nil
         }
@@ -104,7 +99,6 @@ struct StreamProgress: Equatable {
     }
 }
 
-/// What the user can do about a failed download.
 enum FailureHint: Equatable {
     case updateEngine, signIn, installDeno, none
 

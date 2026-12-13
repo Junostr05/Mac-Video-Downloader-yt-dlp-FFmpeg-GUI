@@ -28,7 +28,7 @@
         <string>de</string>
     </array>
     <key>LSMinimumSystemVersion</key>
-    <string>27.0</string>
+    <string>15.5</string>
     <key>LSArchitecturePriority</key>
     <array>
         <string>arm64</string>

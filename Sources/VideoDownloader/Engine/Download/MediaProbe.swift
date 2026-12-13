@@ -1,6 +1,5 @@
 import Foundation
 
-/// What a link points to, shown before downloading.
 struct MediaPreview: Equatable, Sendable {
     struct Entry: Equatable, Sendable {
         var url: String
@@ -10,9 +9,7 @@ struct MediaPreview: Equatable, Sendable {
     var uploader: String?
     var duration: Double?
     var thumbnail: URL?
-    /// Available video heights, highest first.
     var heights: [Int]
-    /// Non-empty for playlists and channels.
     var entries: [Entry]
 
     var isPlaylist: Bool { !entries.isEmpty }
@@ -54,7 +51,6 @@ enum MediaProbe {
             entries: entries)
     }
 
-    /// Channels nest their tabs ("Videos", "Shorts") as playlists inside playlists.
     private static func flatten(_ node: [String: Any]) -> [MediaPreview.Entry] {
         (node["entries"] as? [[String: Any]] ?? []).flatMap { entry -> [MediaPreview.Entry] in
             if entry["_type"] as? String == "playlist" { return flatten(entry) }
@@ -64,7 +60,6 @@ enum MediaProbe {
         }
     }
 
-    /// Links that are a whole list rather than a single video.
     static func looksLikePlaylist(_ url: String) -> Bool {
         let u = url.lowercased()
         if u.contains("watch?") || u.contains("youtu.be/") { return false }

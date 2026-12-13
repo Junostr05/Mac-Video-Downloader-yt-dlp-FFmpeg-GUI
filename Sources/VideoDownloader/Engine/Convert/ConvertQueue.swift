@@ -1,7 +1,6 @@
 import Foundation
 import Observation
 
-/// Staged files plus the conversion queue.
 @Observable @MainActor
 final class ConvertQueue {
     private(set) var staged: [StagedFile] = []
@@ -17,9 +16,7 @@ final class ConvertQueue {
 
     @ObservationIgnored var onJobEnded: @MainActor (ConvertJob) -> Void = { _ in }
     @ObservationIgnored private var running: [UUID: Task<Void, Never>] = [:]
-    /// Output paths claimed by running jobs, so two jobs never write the same file.
     @ObservationIgnored private var reserved: Set<String> = []
-    /// Half-written files of running jobs, removed if the app quits mid-way.
     @ObservationIgnored private var temporaries: Set<URL> = []
     @ObservationIgnored private let tools: ToolManager
     @ObservationIgnored private let defaults: UserDefaults
@@ -33,9 +30,6 @@ final class ConvertQueue {
     var activeCount: Int { jobs.count { $0.state.isActive } }
     var hasWork: Bool { jobs.contains { !$0.state.isFinished } }
 
-    // MARK: Staging
-
-    /// Adds files; folders are expanded. Unsupported files inside folders are skipped.
     func stage(_ urls: [URL]) {
         var added: [StagedFile] = []
         var known = Set(staged.map(\.url))
@@ -47,7 +41,6 @@ final class ConvertQueue {
         Task { await describe(added) }
     }
 
-    /// Probes a few files at a time, so dropping a huge folder stays responsive.
     private func describe(_ files: [StagedFile]) async {
         guard let ffprobe = await tools.readyPaths().ffprobe else { return }
         for start in stride(from: 0, to: files.count, by: 4) {
@@ -74,12 +67,10 @@ final class ConvertQueue {
         staged.removeAll { ids.contains($0.id) }
     }
 
-    /// Staged files the operation can handle.
     func matching(_ operation: ConvertOperation) -> [StagedFile] {
         staged.filter { operation.accepts(MediaKind.of($0.url)) }
     }
 
-    /// Queues every staged file the operation can handle; others stay staged.
     func start(options: ConvertOptions) {
         guard options.operation != .inspect, options.problem == nil else { return }
         let files = matching(options.operation)
@@ -88,13 +79,11 @@ final class ConvertQueue {
         pump()
     }
 
-    // MARK: Commands
-
     func pause() {
         isPaused = true
         for job in jobs where job.state.isActive {
             stop(job)
-            job.state = .queued   // restarts from the beginning; FFmpeg can't resume
+            job.state = .queued
             job.fraction = nil
             job.speed = nil
             job.eta = nil
@@ -143,11 +132,8 @@ final class ConvertQueue {
     func shutdown() {
         isPaused = true
         for job in jobs where running[job.id] != nil { stop(job) }
-        // The tasks won't resume before the app exits, so their cleanup can't run.
         temporaries.forEach { try? FileManager.default.removeItem(at: $0) }
     }
-
-    // MARK: Scheduling
 
     private func stop(_ job: ConvertJob) {
         running.removeValue(forKey: job.id)?.cancel()
@@ -222,10 +208,9 @@ final class ConvertQueue {
         return .completed
     }
 
-    /// A folder batch ("most compatible") must not lose files: what can't be
-    /// converted is copied unchanged next to the results.
     private func fallback(_ job: ConvertJob, after error: any Error) -> JobState {
         job.appendLog(error.localizedDescription)
+        if case ToolError.missing = error { return .failed(error.localizedDescription) }
         guard job.options.operation == .compatible else { return .failed(error.localizedDescription) }
         let folder = URL(filePath: job.options.expandedOutputDir).appending(path: "not compatible")
         do {

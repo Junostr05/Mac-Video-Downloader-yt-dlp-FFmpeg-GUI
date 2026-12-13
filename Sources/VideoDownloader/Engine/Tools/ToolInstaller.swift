@@ -2,12 +2,9 @@ import CryptoKit
 import Foundation
 import Synchronization
 
-/// Downloads a release into a staging folder, verifies it and only then swaps it
-/// into place. A failed or tampered download never touches the working copy.
 struct ToolInstaller: Sendable {
     var locator: ToolLocator
 
-    /// A downloaded and verified release waiting to be activated.
     struct Staged: Sendable {
         var tool: Tool
         var folder: URL
@@ -18,7 +15,6 @@ struct ToolInstaller: Sendable {
                progress: @escaping @Sendable (Double) -> Void) async throws -> Staged {
         let files = FileManager.default
         try files.createDirectory(at: locator.managedRoot, withIntermediateDirectories: true)
-        // Same volume as the destination, so the final move is atomic.
         let folder = locator.managedRoot.appending(path: ".staging-\(tool.rawValue)-\(UUID().uuidString)",
                                                    directoryHint: .isDirectory)
         try files.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -49,7 +45,6 @@ struct ToolInstaller: Sendable {
                 removexattr(target.path, "com.apple.quarantine", 0)
             }
 
-            // The new binary must run here and report the promised version.
             let primary = folder.appending(path: tool.executables[0])
             let check = try await ProcessRunner.capture(primary, tool.versionArguments)
             guard check.status == 0, let version = tool.parseVersion(check.stdout),
@@ -64,6 +59,14 @@ struct ToolInstaller: Sendable {
         }
     }
 
+    func removeUnfinished() {
+        let files = FileManager.default
+        let names = (try? files.contentsOfDirectory(atPath: locator.managedRoot.path)) ?? []
+        for name in names where name.hasPrefix(".staging-") {
+            try? files.removeItem(at: locator.managedRoot.appending(path: name))
+        }
+    }
+
     func activate(_ staged: Staged) throws {
         let destination = locator.managedFolder(staged.tool)
         if FileManager.default.fileExists(atPath: destination.path) {
@@ -73,7 +76,6 @@ struct ToolInstaller: Sendable {
         }
     }
 
-    /// Removes the app-managed copy, falling back to the bundled or system one.
     func removeManaged(_ tool: Tool) throws {
         let folder = locator.managedFolder(tool)
         if FileManager.default.fileExists(atPath: folder.path) {
@@ -96,7 +98,6 @@ struct ToolInstaller: Sendable {
         }
     }
 
-    /// Reads `<hash>  <name>` lines as written by `shasum`.
     static func checksum(for name: String, in text: String) -> String? {
         for line in text.split(whereSeparator: \.isNewline) {
             let parts = line.split(whereSeparator: \.isWhitespace).map(String.init)
@@ -133,7 +134,6 @@ struct ToolInstaller: Sendable {
                             String(localized: "Update server answered with status \(http.statusCode).")))
                     }
                     guard let temporary else { return continuation.resume(throwing: URLError(.badServerResponse)) }
-                    // The temporary file disappears when this closure returns.
                     continuation.resume(with: Result { try FileManager.default.moveItem(at: temporary, to: destination) })
                 }
                 let observation = task.progress.observe(\.fractionCompleted) { value, _ in

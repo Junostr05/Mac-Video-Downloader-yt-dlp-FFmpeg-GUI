@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// Tells the user about missing or outdated engines and fixes them in one click.
 struct EngineBanner: View {
     @Environment(AppModel.self) private var model
     @Environment(\.openSettings) private var openSettings

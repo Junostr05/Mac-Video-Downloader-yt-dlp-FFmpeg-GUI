@@ -1,6 +1,5 @@
 import Foundation
 
-/// The parts of `ffprobe -show_format -show_streams` the app uses.
 struct MediaFileInfo: Sendable, Equatable {
     struct Stream: Sendable, Equatable, Identifiable {
         var id: Int

@@ -1,7 +1,5 @@
 import Foundation
 
-/// Turns `DownloadOptions` + a URL into yt-dlp arguments. Pure and testable: the
-/// same builder feeds the live download and "copy command".
 enum YTDLPArguments {
     static let progressTag = "[[DLP]]"
     static let metaTag = "[[META]]"
@@ -34,7 +32,6 @@ enum YTDLPArguments {
                 if o.codecPreset == .mostCompatible || o.codecPreset == .forceH264 {
                     a += ["--merge-output-format", "mp4"]
                 } else if o.embedThumbnail {
-                    // WebM cannot carry cover art; MKV holds the same codecs.
                     a += ["--merge-output-format", "mkv", "--remux-video", "webm>mkv"]
                 }
             case .mp4, .mov, .mkv, .webm:
@@ -51,7 +48,6 @@ enum YTDLPArguments {
         }
 
         if o.embedMetadata { a += ["--embed-metadata"] }
-        // Formats without cover art support would fail the whole job.
         let noCoverArt = audioOnly ? o.audioFormat == .wav : webm
         if o.embedThumbnail && !noCoverArt { a += ["--embed-thumbnail"] }
         if o.embedChapters { a += ["--embed-chapters"] }
@@ -63,7 +59,6 @@ enum YTDLPArguments {
             a += ["--download-sections", o.sectionRange, "--force-keyframes-at-cuts"]
         }
 
-        // `-P` keeps a "%" in the folder name from being read as a template field.
         a += ["-P", o.expandedOutputDir, "-o", o.outputTemplate]
         if o.useArchive {
             a += ["--download-archive", o.expandedOutputDir + "/.download-archive.txt"]
@@ -78,7 +73,6 @@ enum YTDLPArguments {
         return a
     }
 
-    /// Metadata only (`-J`); playlists are listed without visiting every video.
     static func probe(url: String, options o: DownloadOptions, tools: ToolPaths) -> [String] {
         var a = base(tools: tools)
         a += ["-J", "--flat-playlist", "--no-warnings"]
@@ -102,7 +96,6 @@ enum YTDLPArguments {
         o.cookieBrowser == .none ? [] : ["--cookies-from-browser", o.cookieBrowser.rawValue]
     }
 
-    /// `watch?v=…&list=…` means "this video", not the whole playlist.
     static func isVideoInsidePlaylist(_ url: String) -> Bool {
         let u = url.lowercased()
         return u.contains("list=") && (u.contains("watch?") || u.contains("youtu.be/"))
@@ -110,7 +103,6 @@ enum YTDLPArguments {
 
     private static func formatSelector(_ o: DownloadOptions) -> String {
         let cap = o.quality.heightCap.map { "[height<=\($0)]" } ?? ""
-        // WebM only holds VP9/AV1 + Opus/Vorbis.
         if o.container == .webm {
             return "bestvideo[ext=webm]\(cap)+bestaudio[ext=webm]/best[ext=webm]\(cap)/bestvideo\(cap)+bestaudio/best"
         }

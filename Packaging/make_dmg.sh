@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# Packs "build/Video Downloader.app" into a drag-to-Applications disk image.
-# Run build_app.sh first. Finder arranges the window, so macOS may ask once
-# whether the terminal may control Finder.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -53,10 +50,8 @@ tell application "Finder"
 end tell
 APPLESCRIPT
 
-# Finder writes .DS_Store a moment after closing the window.
 for _ in $(seq 1 20); do [[ -s "$MOUNTED/.DS_Store" ]] && break; perl -e 'select(undef,undef,undef,0.5)'; done
 [[ -s "$MOUNTED/.DS_Store" ]] || { echo "!! Finder did not save the layout." >&2; exit 1; }
-# Volume icon last: arranging the window in Finder drops it again.
 cp "$APP/Contents/Resources/AppIcon.icns" "$MOUNTED/.VolumeIcon.icns"
 xcrun SetFile -a C "$MOUNTED"
 rm -rf "$MOUNTED/.fseventsd"

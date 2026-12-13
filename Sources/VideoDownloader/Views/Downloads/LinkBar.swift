@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// The primary input: paste or type links, then download.
 struct LinkBar: View {
     @Environment(AppModel.self) private var model
     @FocusState private var focused: Bool
@@ -8,7 +7,7 @@ struct LinkBar: View {
     var body: some View {
         @Bindable var model = model
         let count = model.links.count
-        GlassEffectContainer(spacing: 8) {
+        GlassGroup {
             HStack(spacing: 8) {
                 HStack(spacing: 8) {
                     Image(systemName: "link")
@@ -30,7 +29,7 @@ struct LinkBar: View {
                 .padding(.horizontal, 14)
                 .padding(.vertical, 9)
                 .frame(minHeight: 36)
-                .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 18))
+                .fieldSurface()
 
                 PasteButton(payloadType: String.self) { strings in
                     let text = strings.joined(separator: "\n")
@@ -46,7 +45,7 @@ struct LinkBar: View {
                     Label(count > 1 ? "Download \(count)" : "Download", systemImage: "arrow.down")
                         .fontWeight(.medium)
                 }
-                .buttonStyle(.glassProminent)
+                .primaryButton()
                 .controlSize(.extraLarge)
                 .keyboardShortcut(.return, modifiers: .command)
                 .disabled(count == 0)

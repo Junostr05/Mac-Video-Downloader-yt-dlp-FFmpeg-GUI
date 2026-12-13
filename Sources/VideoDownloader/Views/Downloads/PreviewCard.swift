@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// Shows what the link in the field points to, before anything is downloaded.
 struct PreviewCard: View {
     @Environment(AppModel.self) private var model
 

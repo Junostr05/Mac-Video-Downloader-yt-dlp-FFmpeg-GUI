@@ -106,7 +106,6 @@ struct DownloadRow: View {
         .font(.caption)
     }
 
-    /// A one-click way out of the common failures.
     @ViewBuilder private func recovery(for message: String) -> some View {
         switch FailureHint.of(message) {
         case .updateEngine where model.tools.hasUpdate(.ytdlp):
@@ -154,7 +153,6 @@ struct DownloadRow: View {
     }
 }
 
-/// Lets a finished file be dragged into Finder, a chat or an editor.
 private struct FileDrag: ViewModifier {
     var url: URL?
 

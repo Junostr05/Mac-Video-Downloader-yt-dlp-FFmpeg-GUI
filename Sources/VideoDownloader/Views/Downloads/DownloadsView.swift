@@ -26,7 +26,7 @@ struct DownloadsView: View {
         }
         .listStyle(.inset)
         .overlay { if jobs.isEmpty { emptyState } }
-        .safeAreaBar(edge: .top) {
+        .topBar {
             VStack(spacing: 10) {
                 LinkBar()
                 PreviewCard()
@@ -56,8 +56,6 @@ struct DownloadsView: View {
         .sheet(item: $logContent) { LogSheet(content: $0) }
     }
 
-    // MARK: Parts
-
     private var subtitle: String {
         let downloads = model.downloads
         if downloads.isPaused { return String(localized: "Paused") }
@@ -80,7 +78,7 @@ struct DownloadsView: View {
                 .disabled(!downloads.jobs.contains { $0.state.isFinished })
                 .help("Remove finished entries from the list. Files stay on disk.")
         }
-        ToolbarSpacer(.fixed)
+        if #available(macOS 26, *) { ToolbarSpacer(.fixed) }
         ToolbarItem {
             Button("Options", systemImage: "sidebar.trailing") { model.showInspector.toggle() }
                 .help("Show or hide download options")
@@ -107,8 +105,6 @@ struct DownloadsView: View {
             }
         }
     }
-
-    // MARK: Actions
 
     private func selectedJobs(_ ids: Set<UUID>) -> [DownloadJob] {
         model.downloads.jobs.filter { ids.contains($0.id) }
@@ -143,10 +139,7 @@ struct DownloadsView: View {
             }
             Button("Remove from List", role: .destructive) { remove(ids) }
             if !files.isEmpty {
-                Button("Move File to Trash", role: .destructive) {
-                    NSWorkspace.shared.recycle(files) { _, _ in }
-                    remove(ids)
-                }
+                Button("Move File to Trash", role: .destructive) { trash(jobs) }
             }
         }
     }
@@ -160,6 +153,14 @@ struct DownloadsView: View {
     private func remove(_ ids: Set<UUID>) {
         model.downloads.remove(ids)
         selected.subtract(ids)
+    }
+
+    private func trash(_ jobs: [DownloadJob]) {
+        let targets = jobs.compactMap { job in job.existingFile.map { (path: $0.path, id: job.id) } }
+        NSWorkspace.shared.recycle(targets.map { URL(filePath: $0.path) }) { moved, _ in
+            let gone = Set(moved.keys.map(\.path))
+            Task { @MainActor in remove(Set(targets.filter { gone.contains($0.path) }.map(\.id))) }
+        }
     }
 
     private func showLog(_ job: DownloadJob) {

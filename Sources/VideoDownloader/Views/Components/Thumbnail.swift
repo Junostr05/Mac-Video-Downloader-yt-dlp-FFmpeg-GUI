@@ -1,7 +1,6 @@
 import QuickLookThumbnailing
 import SwiftUI
 
-/// 16:9 artwork for a download or file, with a symbol while there is none.
 struct Thumbnail: View {
     var remote: URL?
     var file: URL?

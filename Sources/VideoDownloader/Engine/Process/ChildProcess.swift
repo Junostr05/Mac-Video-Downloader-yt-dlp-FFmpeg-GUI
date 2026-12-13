@@ -1,19 +1,12 @@
 import Foundation
 import Synchronization
 
-/// One line of output from a child process.
 struct OutputLine: Sendable, Equatable {
     enum Source: Sendable { case stdout, stderr }
     var source: Source
     var text: String
 }
 
-/// A cancellable child process whose output arrives as an ordered `AsyncStream`.
-///
-/// Both pipes are drained on their own threads until EOF, so no trailing lines are
-/// lost and a chatty stderr can never block the child. `Process` puts every child in
-/// its own process group, so `terminate()` also reaches grandchildren (yt-dlp
-/// spawns ffmpeg and deno).
 final class ChildProcess: Sendable {
     private struct State: Sendable {
         var pid: pid_t = 0
@@ -51,9 +44,6 @@ final class ChildProcess: Sendable {
             finish(status: SIGTERM)
             throw CancellationError()
         }
-        // Exit and both end-of-files are awaited through one group. No thread ever
-        // blocks in `waitUntilExit()`, which can miss the exit of a child when
-        // called off the main thread and then hangs forever.
         let group = DispatchGroup()
         let exitStatus = Mutex<Int32>(-1)
         group.enter()
@@ -81,8 +71,6 @@ final class ChildProcess: Sendable {
         }
     }
 
-    /// Each pipe gets its own thread: reads block, and blocking the shared GCD pool
-    /// with many children could starve the very readers that would unblock them.
     private func read(_ handle: FileHandle, as source: OutputLine.Source, group: DispatchGroup) {
         group.enter()
         Thread.detachNewThread { [continuation] in
@@ -113,7 +101,6 @@ final class ChildProcess: Sendable {
         waiters.forEach { $0.resume(returning: status) }
     }
 
-    /// Exit status. Returns once the process has ended and all output was delivered.
     func wait() async -> Int32 {
         await withCheckedContinuation { waiter in
             let done = state.withLock { s -> Int32? in
@@ -125,7 +112,6 @@ final class ChildProcess: Sendable {
         }
     }
 
-    /// Ends the whole process group: SIGTERM now, SIGKILL if it ignores that.
     func terminate() {
         let pid = state.withLock { s in
             s.cancelled = true
@@ -142,7 +128,6 @@ final class ChildProcess: Sendable {
     }
 }
 
-/// Splits a byte stream into lines on `\n` or `\r`.
 struct LineSplitter {
     private var buffer = Data()
 
@@ -164,7 +149,6 @@ struct LineSplitter {
     }
 }
 
-/// Run-to-completion helper for short invocations (`--version`, `-J`, ffprobe).
 enum ProcessRunner {
     struct Result: Sendable {
         var status: Int32

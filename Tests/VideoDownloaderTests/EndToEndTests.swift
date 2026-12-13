@@ -2,9 +2,6 @@ import Foundation
 import Testing
 @testable import VideoDownloader
 
-/// Real runs of the bundled engines against generated media and a local web server.
-/// `VD_ENGINES_DIR=<the app's Engines folder>` runs them against downloaded updates
-/// instead of the bundled binaries.
 private let vendorFolder = URL(filePath: FileManager.default.currentDirectoryPath + "/Vendor/bin",
                                directoryHint: .isDirectory)
 private let updatesFolder = ProcessInfo.processInfo.environment["VD_ENGINES_DIR"]
@@ -55,7 +52,7 @@ struct EndToEnd {
         let queue = DownloadQueue(tools: try manager(), historyURL: history, defaults: defaults)
         var options = DownloadOptions.default
         options.outputDir = output.path
-        options.codecPreset = .forceH264      // source is MPEG-4: must be re-encoded
+        options.codecPreset = .forceH264
         options.normalizeAudio = true
         options.webOptimize = true
         let url = "http://127.0.0.1:\(try #require(port))/My%20Clip.mp4"
@@ -85,7 +82,7 @@ struct EndToEnd {
     @Test func convertsWithoutOverwriting() async throws {
         let folder = try temporaryFolder(), output = try temporaryFolder()
         let source = folder.appending(path: "it's a clip.mp4")
-        try await makeClip(source)                       // odd dimensions on purpose
+        try await makeClip(source)
         let queue = ConvertQueue(tools: try manager(), defaults: defaults)
 
         func convert(_ change: (inout ConvertOptions) -> Void) async throws -> ConvertJob {

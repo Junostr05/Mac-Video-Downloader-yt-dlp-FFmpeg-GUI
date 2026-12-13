@@ -1,8 +1,4 @@
 #!/usr/bin/env bash
-# Builds "build/Video Downloader.app" for Apple Silicon (macOS 27+).
-# The app downloads and updates its own single copy of the engines, so nothing is
-# stored twice. --with-engines also puts Vendor/bin inside the app (offline first
-# start, about 130 MB larger).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -12,8 +8,11 @@ APP="$ROOT/build/Video Downloader.app"
 EXEC="VideoDownloader"
 
 echo "==> Compiling"
-swift build -c release --arch arm64
-BIN="$(swift build -c release --arch arm64 --show-bin-path)/$EXEC"
+MIN_OS="15.5"
+FLAGS=(-c release --arch arm64
+  -Xlinker -platform_version -Xlinker macos -Xlinker "$MIN_OS" -Xlinker "$(xcrun --show-sdk-version)")
+swift build "${FLAGS[@]}"
+BIN="$(swift build "${FLAGS[@]}" --show-bin-path)/$EXEC"
 
 echo "==> Assembling"
 rm -rf "$APP"
@@ -21,8 +20,6 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/bin"
 cp "$BIN" "$APP/Contents/MacOS/$EXEC"
 cp Packaging/Info.plist "$APP/Contents/Info.plist"
 
-# The linker's debug map lists source and object paths, including the user name of
-# whoever built it. Remove it before signing.
 strip -S "$APP/Contents/MacOS/$EXEC"
 
 echo "==> Icon"
@@ -30,7 +27,7 @@ ICON_TMP="$(mktemp -d)"
 trap 'rm -rf "$ICON_TMP"' EXIT
 xcrun actool "$ROOT/Packaging/AppIcon.icon" --compile "$APP/Contents/Resources" --app-icon AppIcon \
   --output-partial-info-plist "$ICON_TMP/partial.plist" --platform macosx \
-  --minimum-deployment-target 27.0 --target-device mac --errors >/dev/null
+  --minimum-deployment-target "$MIN_OS" --target-device mac --errors >/dev/null
 
 echo "==> Languages"
 python3 -I Packaging/Localization/make_strings.py write "$APP/Contents/Resources"
@@ -46,8 +43,6 @@ for tool in ${ENGINES[@]+"${ENGINES[@]}"}; do
   source="Vendor/bin/$tool"
   target="$APP/Contents/Resources/bin/$tool"
   [[ -f "$source" ]] || { echo "   $tool: not bundled (the app can install it)"; continue; }
-  # FFmpeg builds may be universal; drop the Intel half. yt-dlp is a PyInstaller
-  # archive that must not be rewritten.
   if [[ "$tool" != yt-dlp_macos ]] && lipo -archs "$source" | grep -q x86_64; then
     lipo "$source" -thin arm64 -output "$target"
   else
@@ -57,7 +52,6 @@ for tool in ${ENGINES[@]+"${ENGINES[@]}"}; do
   echo "   $tool: bundled"
 done
 
-# 2.0.<n>: the last number counts builds.
 PATCH=$(( $(cat Packaging/build_number.txt 2>/dev/null || echo 0) + 1 ))
 echo "$PATCH" > Packaging/build_number.txt
 /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString 2.0.$PATCH" \

@@ -1,10 +1,9 @@
 import Foundation
 
-/// Steps the app does with FFmpeg after yt-dlp: they cannot be expressed reliably
-/// as yt-dlp post-processor arguments.
 enum DownloadPostProcessor {
     @MainActor
     static func run(file: URL, options: DownloadOptions, paths: ToolPaths, runner: FFmpegRunner,
+                    onTemporary: (URL) -> Void,
                     onStage: (String) -> Void,
                     onProgress: @escaping @MainActor (Double) -> Void,
                     onLog: @escaping @MainActor (String) -> Void) async throws -> URL {
@@ -21,6 +20,7 @@ enum DownloadPostProcessor {
             let target = current.deletingPathExtension().appendingPathExtension(ext)
             let final = target == current ? current : FileNames.unique(target)
             let temporary = ConvertExecutor.temporaryURL(for: final)
+            onTemporary(temporary)
             defer { try? FileManager.default.removeItem(at: temporary) }
             try await runner.run(arguments(temporary), duration: info.duration,
                                  onProgress: { onProgress($0.fraction ?? 0) }, onLog: onLog)

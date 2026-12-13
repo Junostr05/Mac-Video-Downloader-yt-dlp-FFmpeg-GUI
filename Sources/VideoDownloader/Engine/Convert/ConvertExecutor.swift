@@ -1,6 +1,5 @@
 import Foundation
 
-/// Runs one conversion from input to a temporary file, including analysis passes.
 enum ConvertExecutor {
 
     static func temporaryURL(for final: URL) -> URL {
@@ -9,7 +8,6 @@ enum ConvertExecutor {
             .appending(path: ".\(stem).\(UUID().uuidString.prefix(8)).part.\(final.pathExtension)")
     }
 
-    /// Expected duration of the result, used for progress.
     static func targetDuration(options o: ConvertOptions, info: MediaFileInfo?) -> Double? {
         guard let duration = info?.duration else { return nil }
         switch o.operation {
@@ -31,7 +29,6 @@ enum ConvertExecutor {
         let label = options.operation.label
         let duration = targetDuration(options: options, info: info)
 
-        // FFmpeg can't decode HEIC grids; macOS can.
         if ["heic", "heif"].contains(input.pathExtension.lowercased()),
            options.operation == .compatible || options.operation == .convertImage {
             onStage(label)

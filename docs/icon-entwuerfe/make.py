@@ -2,7 +2,6 @@ import json, math, os, sys
 OUT = sys.argv[1]
 
 def rounded(points, radius):
-    """SVG path of a polygon with rounded corners."""
     d = []
     n = len(points)
     for i, p in enumerate(points):
@@ -29,7 +28,6 @@ def p3(hexcolor):
     return "srgb:" + ",".join(f"{int(h[i:i+2],16)/255:.5f}" for i in (0, 2, 4)) + ",1.00000"
 
 def icon(name, top, bottom, layers, translucency, blend=None, fills=None):
-    """layers: front to back, each its own group so the glass overlaps."""
     folder = os.path.join(OUT, name, "AppIcon.icon")
     os.makedirs(folder + "/Assets", exist_ok=True)
     groups = []
@@ -47,8 +45,6 @@ def icon(name, top, bottom, layers, translucency, blend=None, fills=None):
                "groups": groups, "supported-platforms": {"squares": ["macOS"]}},
               open(folder + "/icon.json", "w"), indent=2)
 
-# A: three-strip Technicolor. Three dye layers slightly out of register; where
-# they overlap they mix, and all three together make the picture.
 def down(cx, cy, size, r):
     pts = [(cx + size*math.cos(math.radians(a)), cy + size*math.sin(math.radians(a))) for a in (210, 330, 90)]
     return rounded(pts, r)
@@ -60,7 +56,6 @@ icon("technicolor", "#FFF8EA", "#EFE0C4",
       ("yellow",  svg(down(*spread(270), 344, 58), "#FFC400"))],
      0.75, blend="multiply")
 
-# B: a length of film that runs downwards and ends in an arrowhead.
 def box(x, y, w, h, r):
     return (f"M{x+r} {y}h{w-2*r}a{r} {r} 0 0 1 {r} {r}v{h-2*r}a{r} {r} 0 0 1 {-r} {r}"
             f"h{-(w-2*r)}a{r} {r} 0 0 1 {-r} {-r}v{-(h-2*r)}a{r} {r} 0 0 1 {r} {-r}Z")
@@ -72,8 +67,6 @@ film += box(426, 164, 172, 158, 26) + box(426, 364, 172, 158, 26)
 icon("film", "#E4FB4E", "#B9DC14", [("film", svg(film, "#14160F", "evenodd"))], 0.15,
      fills={"dark": "#D7F23A", "tinted": "#FFFFFF"})
 
-# C: a play triangle pointing down, folded from three strips of tape that weave
-# over one another in a circle.
 def strip(a, b, width, cap_a=True, cap_b=True):
     dx, dy = b[0]-a[0], b[1]-a[1]; l = math.hypot(dx, dy); nx, ny = -dy/l*width/2, dx/l*width/2
     r = width/2

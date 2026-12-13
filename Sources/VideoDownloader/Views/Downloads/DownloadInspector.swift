@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// Options for new downloads.
 struct DownloadInspector: View {
     @Environment(AppModel.self) private var model
     @State private var videoQuality: QualityPreset = .best
@@ -98,7 +97,6 @@ struct DownloadInspector: View {
             }
 
             Section {
-                // The whole row toggles, not just a small triangle.
                 Button {
                     withAnimation { showAdvanced.toggle() }
                 } label: {
@@ -173,9 +171,6 @@ struct DownloadInspector: View {
             .font(.callout.monospaced())
     }
 
-    // MARK: Bindings
-
-    /// Switching to audio and back keeps the chosen video resolution.
     private var audioBinding: Binding<Bool> {
         Binding {
             model.options.quality.isAudioOnly
@@ -191,7 +186,6 @@ struct DownloadInspector: View {
 
     private enum ClipEdge { case start, end }
 
-    /// yt-dlp expects one "*start-end" string.
     private func clipBinding(_ edge: ClipEdge) -> Binding<String> {
         Binding {
             let (start, end) = ClipRange.split(model.options.sectionRange)

@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// Asked once, at the first launch: may engine updates install themselves?
 struct AutoUpdateQuestion: View {
     @Environment(AppModel.self) private var model
 

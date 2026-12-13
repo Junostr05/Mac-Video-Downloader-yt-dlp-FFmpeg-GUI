@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// Operation, parameters and the button that starts the work.
 struct ConvertInspector: View {
     @Environment(AppModel.self) private var model
     @State private var namingPreset = false
@@ -13,8 +12,6 @@ struct ConvertInspector: View {
 
         Form {
             Section {
-                // A pull-down menu, not a pop-up button: a pop-up opens around the
-                // selected entry and pushes the first ones out of sight.
                 Menu {
                     Picker("Action", selection: $model.convertOptions.operation) {
                         ForEach(OperationGroup.allCases) { group in
@@ -71,7 +68,7 @@ struct ConvertInspector: View {
             }
         }
         .formStyle(.grouped)
-        .safeAreaBar(edge: .bottom) { startBar }
+        .bottomBar { startBar }
         .alert("Save Preset", isPresented: $namingPreset) {
             TextField("Name", text: $presetName)
             Button("Save") { model.savePreset(named: presetName) }
@@ -119,7 +116,7 @@ struct ConvertInspector: View {
                       systemImage: inspect ? "info.circle" : "wand.and.stars")
                     .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.glassProminent)
+            .primaryButton()
             .controlSize(.large)
             .keyboardShortcut(.return, modifiers: .command)
             .disabled(problem != nil)
@@ -135,7 +132,6 @@ struct ConvertInspector: View {
     }
 }
 
-/// Readable ffprobe output for the staged files.
 struct MediaInfoSheet: View {
     let files: [URL]
     @Environment(AppModel.self) private var model

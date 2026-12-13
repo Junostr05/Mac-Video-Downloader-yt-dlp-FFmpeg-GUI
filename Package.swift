@@ -4,7 +4,7 @@ import PackageDescription
 let package = Package(
     name: "VideoDownloader",
     defaultLocalization: "en",
-    platforms: [.macOS("27.0")],
+    platforms: [.macOS("15.5")],
     targets: [
         .executableTarget(name: "VideoDownloader", path: "Sources/VideoDownloader"),
         .testTarget(name: "VideoDownloaderTests",

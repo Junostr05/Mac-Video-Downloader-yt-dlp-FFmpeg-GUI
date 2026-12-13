@@ -1,9 +1,7 @@
 import Foundation
 
-/// Preference and file persistence.
 enum Storage {
     static var supportDirectory: URL {
-        // Named after the bundle, so a test copy of the app keeps its own data.
         let name = Bundle.main.bundleURL.pathExtension == "app"
             ? Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String : nil
         let base = URL.applicationSupportDirectory.appending(path: name ?? "Video Downloader", directoryHint: .isDirectory)
@@ -11,8 +9,6 @@ enum Storage {
         return base
     }
 
-    /// Decodes saved data on top of the defaults, so adding a property in a new app
-    /// version doesn't silently reset everything the user had configured.
     static func merged<T: Codable>(_ data: Data?, over defaults: T) -> T {
         guard let data,
               let saved = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
@@ -22,7 +18,6 @@ enum Storage {
         for (key, value) in saved {
             var trial = base
             trial[key] = value
-            // Keep a saved value only if it still decodes (e.g. a removed enum case).
             if let trialData = try? JSONSerialization.data(withJSONObject: trial),
                (try? JSONDecoder().decode(T.self, from: trialData)) != nil {
                 base = trial
@@ -45,7 +40,6 @@ enum Storage {
 }
 
 enum FileNames {
-    /// `url`, or `name 2.ext`, `name 3.ext` … — never an existing or reserved path.
     static func unique(_ url: URL, reserved: Set<String> = []) -> URL {
         func taken(_ candidate: URL) -> Bool {
             reserved.contains(candidate.path) || FileManager.default.fileExists(atPath: candidate.path)

@@ -1,7 +1,6 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// The controls for the chosen operation.
 struct ConvertParameters: View {
     @Binding var options: ConvertOptions
 
@@ -122,8 +121,6 @@ struct ConvertParameters: View {
             hint("Inserted between the input and the output file.")
         }
     }
-
-    // MARK: Parts
 
     private var heights: [Int] {
         Array(Set([2160, 1440, 1080, 720, 480, 360, options.resizeHeight])).sorted(by: >)

@@ -24,7 +24,6 @@ struct MainView: View {
             AutoUpdateQuestion()
                 .interactiveDismissDisabled()
         }
-        // Links dragged from a browser are downloaded, files are converted.
         .dropDestination(for: URL.self) { urls, _ in
             let files = urls.filter(\.isFileURL)
             if !files.isEmpty { model.openInConverter(files) }

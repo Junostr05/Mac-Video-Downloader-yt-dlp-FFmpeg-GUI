@@ -7,7 +7,6 @@ struct LogContent: Identifiable {
     var command: String?
 }
 
-/// Output of an engine run, with the equivalent terminal command.
 struct LogSheet: View {
     let content: LogContent
     @Environment(\.dismiss) private var dismiss

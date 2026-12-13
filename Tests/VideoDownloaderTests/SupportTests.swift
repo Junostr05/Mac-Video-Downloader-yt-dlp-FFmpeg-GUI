@@ -44,7 +44,6 @@ import Testing
 
 @Suite struct Persistence {
     @Test func oldSettingsSurviveNewProperties() throws {
-        // A settings blob from 1.x that lacks newer keys and has one invalid value.
         let old = Data(#"{"quality":"p720","subLangs":"de","container":"avi","useArchive":true}"#.utf8)
         let merged = Storage.merged(old, over: DownloadOptions.default)
         #expect(merged.quality == .p720)
