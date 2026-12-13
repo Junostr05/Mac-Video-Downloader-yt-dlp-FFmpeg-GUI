@@ -7,6 +7,15 @@ konvertieren, ohne Terminal.
 
 *A native macOS GUI for yt-dlp and FFmpeg on Apple Silicon (macOS 15.5 or later). Interface in English and German.*
 
+<p align="center"><img src="docs/screenshots/downloads.png" width="900" alt="Download-Fenster mit Link-Vorschau, fertigen Downloads und den Optionen rechts"></p>
+
+<p align="center"><img src="docs/screenshots/konvertieren.png" width="900" alt="Konvertieren: drei Videos bereit, rechts Codec, Qualität und Container"></p>
+
+<p align="center"><img src="docs/screenshots/engines.png" width="480" alt="Einstellungen: installierte und neueste Versionen von yt-dlp, FFmpeg und Deno"></p>
+
+<p align="center"><sub>Screenshots mit Beispielinhalten unter macOS 27. Filme: Big Buck Bunny, Sintel, Tears of Steel und
+Elephants Dream, © Blender Foundation, CC BY.</sub></p>
+
 ## Installieren
 
 1. [Neueste Version herunterladen](../../releases/latest) (`Video-Downloader-<Version>.dmg`).
@@ -110,7 +119,7 @@ Sources/VideoDownloader/
   Views/      Downloads/, Convert/, Settings/, Components/
 Tests/        46 Tests, inklusive echter Läufe mit den Engines
 Packaging/    Build-Skripte, Info.plist, App-Symbol, Übersetzungen
-docs/         Entwurf und Prüfliste
+docs/         Entwurf, Prüfliste und Screenshots
 ```
 
 ## Weitergeben
