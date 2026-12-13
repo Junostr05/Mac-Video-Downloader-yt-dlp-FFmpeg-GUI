@@ -1,0 +1,9 @@
+.build/
+build/
+Vendor/bin/
+.DS_Store
+*.xcodeproj
+.swiftpm/
+backup/
+.build-arm/
+.build-x86/
