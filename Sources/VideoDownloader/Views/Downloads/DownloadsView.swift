@@ -30,6 +30,7 @@ struct DownloadsView: View {
             VStack(spacing: 10) {
                 LinkBar()
                 PreviewCard()
+                AppUpdateBanner()
                 EngineBanner()
             }
             .padding(.horizontal, 16)

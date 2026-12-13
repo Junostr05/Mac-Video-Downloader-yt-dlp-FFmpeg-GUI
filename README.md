@@ -24,6 +24,7 @@ konvertieren, ohne Terminal.
 - Auflösung, Codec, Container, Untertitel, Kapitel, Titelbild, SponsorBlock
 - Konvertieren, schneiden, zuschneiden, Ton extrahieren, Lautstärke angleichen, GIF u. a.
 - Engines werden beim Start auf Updates geprüft und per SHA-256 verifiziert
+- Hinweis, wenn hier eine neuere Version der App liegt (abschaltbar; sie ersetzt sich nicht selbst)
 
 Bitte lade nur Inhalte herunter, für die du die Rechte oder eine Erlaubnis hast, und beachte die
 Nutzungsbedingungen der jeweiligen Website.
@@ -107,7 +108,7 @@ Sources/VideoDownloader/
   Models/     Optionen und Zustände
   Support/    Links, Formatierung, Speichern
   Views/      Downloads/, Convert/, Settings/, Components/
-Tests/        36 Tests, inklusive echter Läufe mit den Engines
+Tests/        39 Tests, inklusive echter Läufe mit den Engines
 Packaging/    Build-Skripte, Info.plist, App-Symbol, Übersetzungen
 docs/         Entwurf und Prüfliste
 ```

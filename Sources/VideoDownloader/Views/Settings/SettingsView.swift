@@ -39,6 +39,14 @@ private struct GeneralSettings: View {
             } footer: {
                 Text("One or two conversions at a time are usually fastest.")
             }
+            Section("App Updates") {
+                @Bindable var appUpdate = model.appUpdate
+                Toggle("Check for new app versions at launch", isOn: $appUpdate.checkAtLaunch)
+                    .help("Asks GitHub for the latest release. Nothing is downloaded or installed.")
+                LabeledContent("Installed version") {
+                    Text(appUpdate.currentVersion ?? "–").textSelection(.enabled)
+                }
+            }
         }
         .formStyle(.grouped)
         .fixedSize(horizontal: false, vertical: true)

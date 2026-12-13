@@ -59,6 +59,7 @@ final class AppModel {
     let tools: ToolManager
     let downloads: DownloadQueue
     let convert: ConvertQueue
+    let appUpdate: AppUpdate
 
     var selection: SidebarItem = .all
     var settingsTab: SettingsTab = .general
@@ -95,6 +96,7 @@ final class AppModel {
         self.defaults = defaults
         downloads = DownloadQueue(tools: tools, historyURL: historyURL, defaults: defaults)
         convert = ConvertQueue(tools: tools, defaults: defaults)
+        appUpdate = AppUpdate(defaults: defaults)
         showInspector = defaults.object(forKey: "UI.inspector") as? Bool ?? true
         options = Storage.load("DownloadOptions.v1", default: .default, from: defaults)
         convertOptions = Storage.load("ConvertOptions.v1", default: .default, from: defaults)
@@ -107,8 +109,22 @@ final class AppModel {
 
     /// Scans the installed engines and, unless switched off, looks for updates.
     func start() async {
+        if appUpdate.checkAtLaunch { Task { await appUpdate.check() } }
         await tools.refreshInstalled()
         if tools.autoCheck { await tools.checkForUpdates() }
+    }
+
+    /// The menu command: unlike the launch check, it always answers.
+    func checkForAppUpdate() async {
+        switch await appUpdate.check() {
+        case .newer:
+            appUpdate.dismissed = false
+            if selection == .convert { selection = .all }   // the notice lives there
+        case .upToDate:
+            message = String(localized: "You have the latest version (\(appUpdate.currentVersion ?? "–")).")
+        case .failed(let reason):
+            message = String(localized: "Could not check for app updates: \(reason)")
+        }
     }
 
     // MARK: Links

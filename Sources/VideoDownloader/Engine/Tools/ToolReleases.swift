@@ -86,7 +86,7 @@ struct OnlineReleaseSource: ReleaseSource {
     }
 
     /// The `Location` of a redirecting URL, without following it.
-    private func redirect(from url: URL) async throws -> URL {
+    func redirect(from url: URL) async throws -> URL {
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
         request.setValue("VideoDownloader", forHTTPHeaderField: "User-Agent")
         let (_, response) = try await URLSession.shared.data(for: request, delegate: StopRedirects())

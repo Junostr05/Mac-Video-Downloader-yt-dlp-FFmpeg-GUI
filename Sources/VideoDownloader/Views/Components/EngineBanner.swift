@@ -70,14 +70,6 @@ struct EngineBanner: View {
 
     private func banner(symbol: String, tint: Color = .accentColor, text: String,
                         @ViewBuilder actions: () -> some View) -> some View {
-        HStack(spacing: 10) {
-            Image(systemName: symbol).foregroundStyle(tint).accessibilityHidden(true)
-            Text(text).font(.callout).lineLimit(3).help(text)
-            Spacer(minLength: 8)
-            actions()
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-        .background(.background.secondary, in: .rect(cornerRadius: 12))
+        NoticeBanner(symbol: symbol, tint: tint, text: text, actions: actions)
     }
 }
