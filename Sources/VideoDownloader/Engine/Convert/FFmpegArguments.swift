@@ -4,6 +4,17 @@ enum FFmpegArguments {
 
     static let evenSize = "scale=trunc(iw/2)*2:trunc(ih/2)*2"
 
+    static func h264(hardware: Bool, crf: Int, preset: String) -> [String] {
+        let encoder = hardware
+            ? ["-c:v", "h264_videotoolbox", "-q:v", "\(hardwareQuality(crf))"]
+            : ["-c:v", "libx264", "-crf", "\(crf)", "-preset", preset]
+        return encoder + ["-pix_fmt", "yuv420p"]
+    }
+
+    static func hardwareQuality(_ crf: Int) -> Int {
+        min(80, max(40, Int((68 - Double(crf - 18) * 2.5).rounded())))
+    }
+
     static func outputURL(input: URL, options: ConvertOptions) -> URL {
         let folder = URL(filePath: options.expandedOutputDir, directoryHint: .isDirectory)
         let stem = input.deletingPathExtension().lastPathComponent
@@ -62,9 +73,9 @@ enum FFmpegArguments {
             case .audio:
                 ["-i", i, "-vn", "-c:a", "aac", "-b:a", "\(q.audioKbps)k"] + fast + [out]
             case .video, .other:
-                ["-i", i, "-map", "0:V:0?", "-map", "0:a?", "-c:v", "libx264", "-crf", "\(q.videoCRF)",
-                 "-preset", "medium", "-pix_fmt", "yuv420p", "-vf", evenSize,
-                 "-c:a", "aac", "-b:a", "\(q.audioKbps)k"] + fast + [out]
+                ["-i", i, "-map", "0:V:0?", "-map", "0:a?"]
+                    + h264(hardware: o.useHardware, crf: q.videoCRF, preset: "medium")
+                    + ["-vf", evenSize, "-c:a", "aac", "-b:a", "\(q.audioKbps)k"] + fast + [out]
             }
 
         case .convertImage:
@@ -95,21 +106,21 @@ enum FFmpegArguments {
             } else if MediaKind.of(input) == .audio {
                 a += ["-vn"] + audioFor(output)
             } else {
-                a += ["-c:v", "libx264", "-crf", "18", "-preset", "veryfast", "-vf", evenSize,
-                      "-c:a", "aac", "-b:a", "192k"]
+                a += h264(hardware: o.useHardware, crf: 18, preset: "veryfast")
+                    + ["-vf", evenSize, "-c:a", "aac", "-b:a", "192k"]
             }
             return a + fast + [out]
 
         case .resize:
-            return ["-i", i, "-vf", "scale=-2:\(o.resizeHeight / 2 * 2)"] + quickVideo
+            return ["-i", i, "-vf", "scale=-2:\(o.resizeHeight / 2 * 2)"] + quickVideo(o)
                 + carriedAudio(input, output) + fast + [out]
 
         case .crop:
-            return ["-i", i, "-vf", "crop=\(o.cropW):\(o.cropH):\(o.cropX):\(o.cropY)"]
-                + quickVideo + carriedAudio(input, output) + fast + [out]
+            return ["-i", i, "-vf", "crop=\(o.cropW):\(o.cropH):\(o.cropX):\(o.cropY),\(evenSize)"]
+                + quickVideo(o) + carriedAudio(input, output) + fast + [out]
 
         case .rotate:
-            return ["-i", i, "-vf", rotation(o.rotate) + "," + evenSize] + quickVideo
+            return ["-i", i, "-vf", rotation(o.rotate) + "," + evenSize] + quickVideo(o)
                 + carriedAudio(input, output) + fast + [out]
 
         case .speed:
@@ -117,7 +128,7 @@ enum FFmpegArguments {
                 return ["-i", i, "-vn", "-filter:a", tempo(o.speedFactor)] + audioFor(output) + fast + [out]
             }
             return ["-i", i, "-filter:v", "setpts=PTS/\(o.speedFactor),\(evenSize)",
-                    "-filter:a", tempo(o.speedFactor)] + quickVideo
+                    "-filter:a", tempo(o.speedFactor)] + quickVideo(o)
                 + audioFor(output) + fast + [out]
 
         case .extractAudio:
@@ -166,9 +177,8 @@ enum FFmpegArguments {
                     "-frames:v", "1", "-update", "1", out]
 
         case .burnSubtitles:
-            return ["-i", i, "-vf", "subtitles=\((subtitles ?? input).path),\(evenSize)",
-                    "-c:v", "libx264", "-crf", "20", "-preset", "veryfast"]
-                + carriedAudio(input, output) + fast + [out]
+            return ["-i", i, "-vf", "subtitles=\((subtitles ?? input).path),\(evenSize)"]
+                + quickVideo(o) + carriedAudio(input, output) + fast + [out]
 
         case .softSubtitles:
             let codec = switch output.pathExtension.lowercased() {
@@ -201,8 +211,8 @@ enum FFmpegArguments {
         ["-i", input.path, "-vf", "cropdetect=round=2", "-frames:v", "300", "-f", "null", "-"]
     }
 
-    static func cropApply(input: URL, output: URL, crop: String) -> [String] {
-        ["-i", input.path, "-vf", crop] + quickVideo + carriedAudio(input, output)
+    static func cropApply(input: URL, output: URL, crop: String, options: ConvertOptions) -> [String] {
+        ["-i", input.path, "-vf", crop] + quickVideo(options) + carriedAudio(input, output)
             + faststart(output) + [output.path]
     }
 
@@ -224,7 +234,9 @@ enum FFmpegArguments {
         }
     }
 
-    private static let quickVideo = ["-c:v", "libx264", "-crf", "20", "-preset", "veryfast"]
+    private static func quickVideo(_ o: ConvertOptions) -> [String] {
+        h264(hardware: o.useHardware, crf: 20, preset: "veryfast")
+    }
 
     static func audioFor(_ output: URL) -> [String] {
         switch output.pathExtension.lowercased() {

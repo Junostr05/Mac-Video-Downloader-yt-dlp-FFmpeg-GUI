@@ -25,11 +25,15 @@ enum YTDLPArguments {
         } else if audioOnly {
             a += ["-f", "bestaudio/best", "-x", "--audio-format", o.audioFormat.rawValue]
             if let kbps = o.audioBitrate, o.audioFormat.isLossy { a += ["--audio-quality", "\(kbps)K"] }
+        } else if o.codecPreset == .forceH264 {
+            let cap = o.quality.heightCap.map { "[height<=\($0)]" } ?? ""
+            a += ["-f", "bestvideo\(cap)+bestaudio/best\(cap)/best",
+                  "-S", "res,fps,+hdr,vcodec:h264,acodec:m4a", "--merge-output-format", "mp4"]
         } else {
             a += ["-f", formatSelector(o)]
             switch o.container {
             case .auto:
-                if o.codecPreset == .mostCompatible || o.codecPreset == .forceH264 {
+                if o.codecPreset == .mostCompatible {
                     a += ["--merge-output-format", "mp4"]
                 } else if o.embedThumbnail {
                     a += ["--merge-output-format", "mkv", "--remux-video", "webm>mkv"]

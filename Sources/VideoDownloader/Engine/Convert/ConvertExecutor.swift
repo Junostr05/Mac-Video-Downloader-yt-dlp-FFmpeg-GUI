@@ -21,7 +21,34 @@ enum ConvertExecutor {
     }
 
     @MainActor
+    static func withSoftwareFallback(hardware: Bool, discard: URL?, onLog: (String) -> Void,
+                                     _ encode: (Bool) async throws -> Void) async throws {
+        do {
+            try await encode(hardware)
+        } catch ToolError.failed(let reason) where hardware {
+            onLog(reason)
+            onLog("Hardware encoder failed, using the processor instead.")
+            if let discard { try? FileManager.default.removeItem(at: discard) }
+            try await encode(false)
+        }
+    }
+
+    @MainActor
     static func run(input: URL, output: URL, options: ConvertOptions, info: MediaFileInfo?,
+                    runner: FFmpegRunner,
+                    onStage: (String) -> Void,
+                    onProgress: (FFmpegProgress) -> Void,
+                    onLog: (String) -> Void) async throws {
+        try await withSoftwareFallback(hardware: options.useHardware, discard: output, onLog: onLog) { hardware in
+            var attempt = options
+            attempt.useHardware = hardware
+            try await perform(input: input, output: output, options: attempt, info: info, runner: runner,
+                              onStage: onStage, onProgress: onProgress, onLog: onLog)
+        }
+    }
+
+    @MainActor
+    private static func perform(input: URL, output: URL, options: ConvertOptions, info: MediaFileInfo?,
                     runner: FFmpegRunner,
                     onStage: (String) -> Void,
                     onProgress: (FFmpegProgress) -> Void,
@@ -54,7 +81,8 @@ enum ConvertExecutor {
                 throw ToolError.failed(String(localized: "Could not detect black bars."))
             }
             onStage(label)
-            try await runner.run(FFmpegArguments.cropApply(input: input, output: output, crop: crop),
+            try await runner.run(FFmpegArguments.cropApply(input: input, output: output, crop: crop,
+                                                           options: options),
                                  duration: duration, onProgress: onProgress, onLog: onLog)
 
         default:

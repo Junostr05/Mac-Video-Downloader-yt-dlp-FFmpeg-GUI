@@ -33,13 +33,41 @@ enum DownloadPostProcessor {
             }
         }
 
-        if forceH264, info.hasVideo, info.videoCodec != "h264" {
+        let container = [Container.mov, .mkv].contains(options.container) ? options.container.rawValue : "mp4"
+        let needsEncode = info.videoCodec != "h264"
+        if forceH264, info.hasVideo, needsEncode || current.pathExtension.lowercased() != container {
             onStage(String(localized: "Converting to H.264"))
-            try await replace({ output in
-                ["-i", current.path, "-map", "0:v:0", "-map", "0:a?", "-c:v", "libx264", "-crf", "19",
-                 "-preset", "veryfast", "-pix_fmt", "yuv420p", "-vf", FFmpegArguments.evenSize,
-                 "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", output.path]
-            }, ext: "mp4")
+            let audio = info.audioCodec == "aac" ? ["-c:a", "copy"] : ["-c:a", "aac", "-b:a", "192k"]
+            var cover = ["-map", "0:disp:attached_pic?"]
+            var extracted: URL?
+            defer { if let extracted { try? FileManager.default.removeItem(at: extracted) } }
+            if container == "mkv", let codec = info.coverCodec {
+                let type = codec == "png" ? "png" : "jpeg"
+                let image = FileManager.default.temporaryDirectory
+                    .appending(path: "cover-\(UUID().uuidString).\(type == "png" ? "png" : "jpg")")
+                extracted = image
+                try await runner.run(["-i", current.path, "-map", "0:disp:attached_pic", "-c", "copy",
+                                      "-f", "image2", "-update", "1", image.path],
+                                     duration: nil, onProgress: { _ in }, onLog: onLog)
+                cover = ["-attach", image.path, "-metadata:s:t", "mimetype=image/\(type)",
+                         "-metadata:s:t", "filename=cover.\(type == "png" ? "png" : "jpg")"]
+            }
+            let muxer = container == "mov" && info.coverCodec != nil ? ["-f", "mp4"] : []
+            try await ConvertExecutor.withSoftwareFallback(
+                hardware: needsEncode && options.useHardware, discard: nil, onLog: onLog
+            ) { hardware in
+                try await replace({ output in
+                    let video = needsEncode
+                        ? FFmpegArguments.h264(hardware: hardware, crf: 19, preset: "veryfast")
+                            .flatMap { $0 == "-c:v" ? ["-c:v:0"] : $0 == "-pix_fmt" ? ["-pix_fmt:v:0"] : [$0] }
+                            + ["-filter:v:0", FFmpegArguments.evenSize]
+                        : []
+                    return ["-i", current.path, "-map", "0:V:0", "-map", "0:a?", "-map", "0:s?"] + cover
+                        + ["-c:v", "copy"] + video + audio
+                        + ["-c:s", container == "mkv" ? "srt" : "mov_text", "-movflags", "+faststart"]
+                        + muxer + [output.path]
+                }, ext: container)
+            }
         }
 
         if options.normalizeAudio, info.hasAudio {

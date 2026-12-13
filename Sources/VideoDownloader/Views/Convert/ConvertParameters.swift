@@ -10,6 +10,7 @@ struct ConvertParameters: View {
             Picker("Quality", selection: $options.compatibleQuality) {
                 ForEach(CompatibleQuality.allCases) { Text($0.label).tag($0) }
             }
+            accelerationToggle
             hint("Photos become JPEG, videos H.264 MP4, audio AAC. Nothing is upscaled.")
 
         case .transcode:
@@ -31,12 +32,14 @@ struct ConvertParameters: View {
         case .trim:
             times
             Toggle("Fast, without re-encoding", isOn: $options.trimLossless)
+            if !options.trimLossless { accelerationToggle }
             hint("Fast cuts start at the nearest keyframe. Turn off for frame accuracy.")
 
         case .resize:
             Picker("Height", selection: $options.resizeHeight) {
                 ForEach(heights, id: \.self) { Text("\($0)p").tag($0) }
             }
+            accelerationToggle
             hint("The width follows the aspect ratio.")
 
         case .crop:
@@ -49,16 +52,19 @@ struct ConvertParameters: View {
                 number("From left", $options.cropX)
                 number("From top", $options.cropY)
             }
+            accelerationToggle
 
         case .rotate:
             Picker("Direction", selection: $options.rotate) {
                 ForEach(RotateMode.allCases) { Text($0.label).tag($0) }
             }
+            accelerationToggle
 
         case .speed:
             Picker("Speed", selection: $options.speedFactor) {
                 ForEach(speeds, id: \.self) { Text("\($0.formatted())×").tag($0) }
             }
+            accelerationToggle
             hint("The pitch of the audio is preserved.")
 
         case .extractAudio:
@@ -106,6 +112,7 @@ struct ConvertParameters: View {
 
         case .burnSubtitles:
             subtitleFile
+            accelerationToggle
             hint("Without a file, the subtitles inside the video are used.")
 
         case .softSubtitles:
@@ -122,6 +129,11 @@ struct ConvertParameters: View {
         }
     }
 
+    private var accelerationToggle: some View {
+        Toggle("Apple hardware acceleration", isOn: $options.useHardware)
+            .help("Converts with the video chip instead of the processor. Saves power; files can be a bit larger.")
+    }
+
     private var heights: [Int] {
         Array(Set([2160, 1440, 1080, 720, 480, 360, options.resizeHeight])).sorted(by: >)
     }
@@ -135,8 +147,7 @@ struct ConvertParameters: View {
             ForEach(ConvVideoCodec.allCases) { Text($0.label).tag($0) }
         }
         if options.videoCodec.supportsHardware {
-            Toggle("Use Apple hardware encoder", isOn: $options.useHardware)
-                .help("Much faster and cooler; files are somewhat larger.")
+            accelerationToggle
         }
         let hardware = options.useHardware && options.videoCodec.supportsHardware
         if options.videoCodec.usesCRF && !hardware {

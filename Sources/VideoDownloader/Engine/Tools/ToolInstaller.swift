@@ -119,8 +119,8 @@ struct ToolInstaller: Sendable {
         return hasher.finalize().map { String(format: "%02x", $0) }.joined()
     }
 
-    private static func download(_ source: URL, to destination: URL,
-                                 progress: @escaping @Sendable (Double) -> Void) async throws {
+    static func download(_ source: URL, to destination: URL,
+                         progress: @escaping @Sendable (Double) -> Void) async throws {
         let holder = Mutex<(task: URLSessionDownloadTask?, observation: NSKeyValueObservation?)>((nil, nil))
         try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in

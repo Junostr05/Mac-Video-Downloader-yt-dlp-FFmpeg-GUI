@@ -13,6 +13,7 @@ struct MediaFileInfo: Sendable, Equatable {
     var height: Int?
     var videoCodec: String?
     var audioCodec: String?
+    var coverCodec: String?
     var bitrate: Int64?
     var size: Int64?
     var container: String?
@@ -82,6 +83,8 @@ enum FFprobe {
                 info.videoCodec = codec
                 info.width = stream["width"] as? Int
                 info.height = stream["height"] as? Int
+            } else if type == "video", isCover {
+                info.coverCodec = codec
             } else if type == "audio", info.audioCodec == nil {
                 info.audioCodec = codec
             }

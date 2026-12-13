@@ -24,11 +24,37 @@ struct AppUpdateBanner: View {
     @Environment(\.openURL) private var openURL
 
     var body: some View {
-        if let release = model.appUpdate.available, !model.appUpdate.dismissed {
-            NoticeBanner(symbol: "sparkles", text: String(localized: "Version \(release.version) is available.")) {
-                Button("Get Update") { openURL(release.page) }
-                    .buttonStyle(.borderedProminent)
-                Button("Later") { model.appUpdate.dismissed = true }
+        let update = model.appUpdate
+        if let release = update.available, !update.dismissed {
+            switch update.installation {
+            case .downloading(let fraction):
+                NoticeBanner(symbol: "arrow.down.app",
+                             text: String(localized: "Downloading version \(release.version)…")) {
+                    ProgressView(value: fraction).frame(width: 120)
+                }
+            case .installing:
+                NoticeBanner(symbol: "arrow.down.app",
+                             text: String(localized: "Installing version \(release.version)…")) {
+                    ProgressView().controlSize(.small)
+                }
+            case nil:
+                NoticeBanner(symbol: update.installError == nil ? "sparkles" : "exclamationmark.triangle",
+                             tint: update.installError == nil ? .accentColor : .orange,
+                             text: update.installError
+                                 ?? String(localized: "Version \(release.version) is available.")) {
+                    if update.canInstall {
+                        Button("Install Update") { Task { await model.installAppUpdate() } }
+                            .buttonStyle(.borderedProminent)
+                            .disabled(model.activeCount > 0)
+                            .help(model.activeCount > 0
+                                  ? String(localized: "Finish running downloads and conversions first.")
+                                  : String(localized: "Downloads the new version, installs it and restarts the app."))
+                    }
+                    if !update.canInstall || update.installError != nil {
+                        Button("Get Update") { openURL(release.page) }
+                    }
+                    Button("Later") { update.dismissed = true }
+                }
             }
         }
     }

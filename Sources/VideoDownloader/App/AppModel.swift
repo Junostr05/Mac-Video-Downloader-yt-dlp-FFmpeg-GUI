@@ -58,6 +58,8 @@ final class AppModel {
     let downloads: DownloadQueue
     let convert: ConvertQueue
     let appUpdate: AppUpdate
+    var whatsNew: [ReleaseNotes]
+    var showingWhatsNew: Bool
 
     var selection: SidebarItem = .all
     var settingsTab: SettingsTab = .general
@@ -94,6 +96,9 @@ final class AppModel {
         downloads = DownloadQueue(tools: tools, historyURL: historyURL, defaults: defaults)
         convert = ConvertQueue(tools: tools, defaults: defaults)
         appUpdate = AppUpdate(defaults: defaults)
+        let updated = appUpdate.currentVersion.map { ReleaseNotes.afterUpdate(to: $0, defaults: defaults) } ?? []
+        whatsNew = updated
+        showingWhatsNew = !updated.isEmpty
         showInspector = defaults.object(forKey: "UI.inspector") as? Bool ?? true
         options = Storage.load("DownloadOptions.v1", default: .default, from: defaults)
         convertOptions = Storage.load("ConvertOptions.v1", default: .default, from: defaults)
@@ -108,6 +113,21 @@ final class AppModel {
         if appUpdate.checkAtLaunch { Task { await appUpdate.check() } }
         await tools.refreshInstalled()
         if tools.autoCheck { await tools.checkForUpdates() }
+    }
+
+    func showWhatsNew() {
+        whatsNew = ReleaseNotes.all
+        showingWhatsNew = true
+    }
+
+    func installAppUpdate() async {
+        guard await appUpdate.install(isBusy: { activeCount > 0 }) else { return }
+        do {
+            try AppInstaller.reopenAfterExit(Bundle.main.bundleURL, process: ProcessInfo.processInfo.processIdentifier)
+            NSApp.terminate(nil)
+        } catch {
+            message = String(localized: "The update is installed. Quit and open the app again.")
+        }
     }
 
     func checkForAppUpdate() async {

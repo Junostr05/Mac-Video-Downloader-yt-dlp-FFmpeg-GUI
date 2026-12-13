@@ -24,6 +24,9 @@ struct MainView: View {
             AutoUpdateQuestion()
                 .interactiveDismissDisabled()
         }
+        .sheet(isPresented: $model.showingWhatsNew) {
+            WhatsNewSheet(notes: model.whatsNew)
+        }
         .dropDestination(for: URL.self) { urls, _ in
             let files = urls.filter(\.isFileURL)
             if !files.isEmpty { model.openInConverter(files) }

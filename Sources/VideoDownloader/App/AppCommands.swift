@@ -30,6 +30,10 @@ struct AppCommands: Commands {
                 openWindow(id: "main")
                 Task { await model.checkForAppUpdate() }
             }
+            Button("What’s New") {
+                openWindow(id: "main")
+                model.showWhatsNew()
+            }
             Button("Check for Engine Updates…") {
                 model.settingsTab = .engines
                 openSettings()

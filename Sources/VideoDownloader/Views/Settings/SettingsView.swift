@@ -42,7 +42,7 @@ private struct GeneralSettings: View {
             Section("App Updates") {
                 @Bindable var appUpdate = model.appUpdate
                 Toggle("Check for new app versions at launch", isOn: $appUpdate.checkAtLaunch)
-                    .help("Asks GitHub for the latest release. Nothing is downloaded or installed.")
+                    .help("Asks GitHub for the latest release. Nothing is installed until you click.")
                 LabeledContent("Installed version") {
                     Text(appUpdate.currentVersion ?? "–").textSelection(.enabled)
                 }

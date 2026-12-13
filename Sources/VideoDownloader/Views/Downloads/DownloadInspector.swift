@@ -43,7 +43,10 @@ struct DownloadInspector: View {
                     Picker("Codec", selection: options.codecPreset) {
                         ForEach(CodecPreset.allCases) { Text($0.label).tag($0) }
                     }
-                        .help("H.264 plays everywhere but stops at 1080p on YouTube. Higher resolutions use AV1 or VP9.")
+                    if model.options.codecPreset == .forceH264 {
+                        Toggle("Apple hardware acceleration", isOn: options.useHardware)
+                            .help("Converts with the video chip instead of the processor. Saves power; files can be a bit larger.")
+                    }
                     Picker("Container", selection: options.container) {
                         ForEach(Container.allCases) { Text($0.label).tag($0) }
                     }
@@ -54,6 +57,8 @@ struct DownloadInspector: View {
             } footer: {
                 if custom {
                     Text("A custom format selector under Advanced overrides these settings.")
+                } else if !audioOnly {
+                    Text(model.options.codecPreset.explanation)
                 }
             }
 

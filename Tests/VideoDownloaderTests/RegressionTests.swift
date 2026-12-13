@@ -6,11 +6,11 @@ import Testing
 private let vendor = URL(filePath: FileManager.default.currentDirectoryPath + "/Vendor/bin",
                          directoryHint: .isDirectory)
 
-private func isolatedDefaults() -> UserDefaults {
+func isolatedDefaults() -> UserDefaults {
     UserDefaults(suiteName: "vd-regression-\(UUID().uuidString)")!
 }
 
-@MainActor private func waitFor(_ done: () -> Bool) async throws {
+@MainActor func waitFor(_ done: () -> Bool) async throws {
     let end = ContinuousClock.now + .seconds(90)
     while !done() {
         try #require(ContinuousClock.now < end, "timed out")

@@ -8,6 +8,8 @@ VOLUME="Video Downloader"
 [[ ! -e "/Volumes/$VOLUME" ]] || { echo "!! Eject the open \"$VOLUME\" image first." >&2; exit 1; }
 
 VERSION="$(defaults read "$APP/Contents/Info" CFBundleShortVersionString)"
+grep -q "version: \"$VERSION\"" "$ROOT/Sources/VideoDownloader/Models/ReleaseNotes.swift" \
+  || { echo "!! Add the \"What's New\" entry for $VERSION to ReleaseNotes.swift first." >&2; exit 1; }
 OUT="$ROOT/build/Video-Downloader-$VERSION.dmg"
 TMP="$(mktemp -d)"
 MOUNTED=""

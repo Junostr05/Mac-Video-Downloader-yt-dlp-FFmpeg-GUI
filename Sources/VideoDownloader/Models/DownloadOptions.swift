@@ -69,7 +69,20 @@ enum CodecPreset: String, CaseIterable, Codable, Identifiable, Sendable {
         case .mostCompatible: return String(localized: "Most compatible (H.264)")
         case .bestQuality:    return String(localized: "Best quality (any codec)")
         case .smaller:        return String(localized: "Smaller file (AV1/VP9)")
-        case .forceH264:      return String(localized: "Always H.264 (re-encode, slow)")
+        case .forceH264:      return String(localized: "Convert to H.264")
+        }
+    }
+
+    var explanation: String {
+        switch self {
+        case .mostCompatible:
+            String(localized: "Loads H.264, which plays everywhere. YouTube offers it only up to 1080p.")
+        case .bestQuality:
+            String(localized: "Loads the best picture in whatever format. Some players can’t open it.")
+        case .smaller:
+            String(localized: "Loads AV1 or VP9: small files that older devices may not play.")
+        case .forceH264:
+            String(localized: "Loads the highest resolution, then converts it to H.264. Even 4K plays everywhere, but it takes longer.")
         }
     }
 }
@@ -116,6 +129,13 @@ struct DownloadOptions: Codable, Equatable, Sendable {
 
     var customFormat: String = ""
     var extraArgs: String = ""
+
+    var hardware: Bool?
+
+    var useHardware: Bool {
+        get { hardware ?? false }
+        set { hardware = newValue }
+    }
 
     static let `default` = DownloadOptions()
 
