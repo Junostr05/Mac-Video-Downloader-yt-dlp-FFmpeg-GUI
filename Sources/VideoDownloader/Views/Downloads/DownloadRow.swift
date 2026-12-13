@@ -16,10 +16,10 @@ struct DownloadRow: View {
                         .lineLimit(1)
                         .truncationMode(.middle)
                     if job.converts == true {
-                        Image(systemName: "exclamationmark.circle.fill")
-                            .foregroundStyle(.orange)
+                        Image(systemName: "info.circle")
+                            .foregroundStyle(.secondary)
                             .help(job.state == .completed ? String(localized: "Converted to H.264.")
-                                  : String(localized: "Will be converted to H.264, which takes longer."))
+                                  : String(localized: "Converting to H.264 may take a little longer."))
                             .accessibilityLabel("Converted to H.264.")
                     }
                 }
