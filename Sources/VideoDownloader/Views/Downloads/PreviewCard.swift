@@ -43,6 +43,14 @@ struct PreviewCard: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(media.title).font(.headline).lineLimit(2)
                 Text(details(media)).font(.callout).foregroundStyle(.secondary).lineLimit(1)
+                if model.options.wantsH264 && media.needsConversion(cap: model.options.quality.heightCap) {
+                    Label {
+                        Text("Will be converted to H.264, which takes longer.")
+                    } icon: {
+                        Image(systemName: "exclamationmark.circle.fill").foregroundStyle(.orange)
+                    }
+                    .font(.caption)
+                }
                 if let note = note(media) {
                     Label(note, systemImage: "info.circle")
                         .font(.caption)

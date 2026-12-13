@@ -57,32 +57,36 @@ enum Container: String, CaseIterable, Codable, Identifiable, Sendable {
 }
 
 enum CodecPreset: String, CaseIterable, Codable, Identifiable, Sendable {
-    case mostCompatible
+    case h264 = "mostCompatible"
     case bestQuality
     case smaller
-    case forceH264
 
     var id: String { rawValue }
 
+    init(from decoder: Decoder) throws {
+        let saved = try decoder.singleValueContainer().decode(String.self)
+        guard let preset = CodecPreset(rawValue: saved == "forceH264" ? "mostCompatible" : saved) else {
+            throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: saved))
+        }
+        self = preset
+    }
+
     var label: String {
         switch self {
-        case .mostCompatible: return String(localized: "Most compatible (H.264)")
-        case .bestQuality:    return String(localized: "Best quality (any codec)")
-        case .smaller:        return String(localized: "Smaller file (AV1/VP9)")
-        case .forceH264:      return String(localized: "Convert to H.264")
+        case .h264:        "H.264"
+        case .bestQuality: String(localized: "Best quality")
+        case .smaller:     String(localized: "Smaller file (AV1/VP9)")
         }
     }
 
     var explanation: String {
         switch self {
-        case .mostCompatible:
-            String(localized: "Loads H.264, which plays everywhere. YouTube offers it only up to 1080p.")
+        case .h264:
+            String(localized: "Plays everywhere. Up to 1080p it is downloaded directly; 1440p, 4K and 8K are converted, which takes longer.")
         case .bestQuality:
             String(localized: "Loads the best picture in whatever format. Some players can’t open it.")
         case .smaller:
             String(localized: "Loads AV1 or VP9: small files that older devices may not play.")
-        case .forceH264:
-            String(localized: "Loads the highest resolution, then converts it to H.264. Even 4K plays everywhere, but it takes longer.")
         }
     }
 }
@@ -100,7 +104,7 @@ struct DownloadOptions: Codable, Equatable, Sendable {
     var audioBitrate: Int? = nil
 
     var container: Container = .auto
-    var codecPreset: CodecPreset = .mostCompatible
+    var codecPreset: CodecPreset = .h264
 
     var downloadSubs: Bool = false
     var autoSubs: Bool = false
@@ -135,6 +139,15 @@ struct DownloadOptions: Codable, Equatable, Sendable {
     var useHardware: Bool {
         get { hardware ?? false }
         set { hardware = newValue }
+    }
+
+    var wantsH264: Bool {
+        codecPreset == .h264 && !quality.isAudioOnly && customFormat.isEmpty
+    }
+
+    func converts(videoCodec: String?) -> Bool {
+        guard wantsH264, let codec = videoCodec?.lowercased(), codec != "none" else { return false }
+        return !codec.hasPrefix("avc") && !codec.hasPrefix("h264")
     }
 
     static let `default` = DownloadOptions()

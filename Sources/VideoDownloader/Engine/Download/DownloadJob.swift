@@ -13,6 +13,7 @@ final class DownloadJob: Identifiable {
     var duration: Double?
     var thumbnail: URL?
     var height: Int?
+    var converts: Bool?
     var state: JobState = .queued
     var fraction: Double?
     var speed: Double = 0
@@ -58,6 +59,7 @@ final class DownloadJob: Identifiable {
         var duration: Double?
         var thumbnail: URL?
         var height: Int?
+        var converts: Bool?
         var state: JobState
         var size: Int64
         var outputPath: String?
@@ -65,7 +67,7 @@ final class DownloadJob: Identifiable {
 
     var record: Record {
         Record(id: id, url: url, options: options, added: added, title: title, uploader: uploader,
-               duration: duration, thumbnail: thumbnail, height: height, state: state,
+               duration: duration, thumbnail: thumbnail, height: height, converts: converts, state: state,
                size: size, outputPath: outputPath)
     }
 
@@ -75,6 +77,7 @@ final class DownloadJob: Identifiable {
         duration = r.duration
         thumbnail = r.thumbnail
         height = r.height
+        converts = r.converts
         size = r.size
         outputPath = r.outputPath
         state = r.state.isFinished ? r.state : .cancelled

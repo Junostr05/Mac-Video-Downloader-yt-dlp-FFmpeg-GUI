@@ -118,7 +118,7 @@ Sources/VideoDownloader/
   Models/     Optionen und Zustände
   Support/    Links, Formatierung, Speichern
   Views/      Downloads/, Convert/, Settings/, Components/
-Tests/        60 Tests, inklusive echter Läufe mit den Engines
+Tests/        66 Tests, inklusive echter Läufe mit den Engines
 Packaging/    Build-Skripte, Info.plist, App-Symbol, Übersetzungen
 docs/         Entwurf, Prüfliste und Screenshots
 ```

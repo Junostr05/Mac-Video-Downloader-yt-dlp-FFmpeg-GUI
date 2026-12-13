@@ -40,15 +40,15 @@ struct DownloadInspector: View {
                         ForEach(QualityPreset.allCases.filter { !$0.isAudioOnly }) { Text($0.label).tag($0) }
                     }
                         .help("The highest resolution to fetch. If the video has less, you get the best it has.")
-                    Picker("Codec", selection: options.codecPreset) {
-                        ForEach(CodecPreset.allCases) { Text($0.label).tag($0) }
-                    }
-                    if model.options.codecPreset == .forceH264 {
+                    CodecPicker(selection: options.codecPreset)
+                    if model.options.wantsH264 {
                         Toggle("Apple hardware acceleration", isOn: options.useHardware)
                             .help("Converts with the video chip instead of the processor. Saves power; files can be a bit larger.")
                     }
                     Picker("Container", selection: options.container) {
-                        ForEach(Container.allCases) { Text($0.label).tag($0) }
+                        ForEach(Container.allCases.filter { !model.options.wantsH264 || $0 != .webm }) {
+                            Text($0.label).tag($0)
+                        }
                     }
                         .help("The file type. Automatic picks one that fits the codec.")
                 }
@@ -57,8 +57,6 @@ struct DownloadInspector: View {
             } footer: {
                 if custom {
                     Text("A custom format selector under Advanced overrides these settings.")
-                } else if !audioOnly {
-                    Text(model.options.codecPreset.explanation)
                 }
             }
 
@@ -132,6 +130,9 @@ struct DownloadInspector: View {
             }
         }
         .formStyle(.grouped)
+        .onChange(of: model.options.codecPreset) {
+            if model.options.wantsH264 && model.options.container == .webm { model.options.container = .auto }
+        }
         .onAppear { if !model.options.quality.isAudioOnly { videoQuality = model.options.quality } }
     }
 

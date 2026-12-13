@@ -192,6 +192,7 @@ final class DownloadQueue {
                     job.uploader = meta.uploader
                     job.duration = meta.duration
                     job.height = meta.height
+                    job.converts = job.options.converts(videoCodec: meta.vcodec)
                     job.thumbnail = meta.thumbnail.flatMap(URL.init(string:))
                     progress = StreamProgress()
                     job.fraction = nil

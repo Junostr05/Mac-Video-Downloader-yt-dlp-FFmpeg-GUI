@@ -8,8 +8,8 @@ enum DownloadPostProcessor {
                     onProgress: @escaping @MainActor (Double) -> Void,
                     onLog: @escaping @MainActor (String) -> Void) async throws -> URL {
         let audioOnly = options.customFormat.isEmpty && options.quality.isAudioOnly
-        let forceH264 = !audioOnly && options.codecPreset == .forceH264
-        guard forceH264 || options.normalizeAudio || options.webOptimize else { return file }
+        let h264 = !audioOnly && options.wantsH264
+        guard h264 || options.normalizeAudio || options.webOptimize else { return file }
 
         guard let ffprobe = paths.ffprobe, let info = await FFprobe.probe(file, ffprobe: ffprobe) else {
             throw ToolError.failed(String(localized: "Could not inspect the downloaded file."))
@@ -35,7 +35,8 @@ enum DownloadPostProcessor {
 
         let container = [Container.mov, .mkv].contains(options.container) ? options.container.rawValue : "mp4"
         let needsEncode = info.videoCodec != "h264"
-        if forceH264, info.hasVideo, needsEncode || current.pathExtension.lowercased() != container {
+        let isPicture = ["mjpeg", "png", "webp", "bmp", "tiff"].contains(info.videoCodec ?? "")
+        if h264, info.hasVideo, !isPicture, needsEncode || current.pathExtension.lowercased() != container {
             onStage(String(localized: "Converting to H.264"))
             let audio = info.audioCodec == "aac" ? ["-c:a", "copy"] : ["-c:a", "aac", "-b:a", "192k"]
             var cover = ["-map", "0:disp:attached_pic?"]

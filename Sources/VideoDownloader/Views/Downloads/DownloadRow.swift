@@ -11,9 +11,18 @@ struct DownloadRow: View {
             Thumbnail(remote: job.thumbnail, file: job.thumbnail == nil ? job.outputURL : nil,
                       symbol: job.options.quality.isAudioOnly ? "waveform" : "film")
             VStack(alignment: .leading, spacing: 3) {
-                Text(job.title)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
+                HStack(spacing: 4) {
+                    Text(job.title)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                    if job.converts == true {
+                        Image(systemName: "exclamationmark.circle.fill")
+                            .foregroundStyle(.orange)
+                            .help(job.state == .completed ? String(localized: "Converted to H.264.")
+                                  : String(localized: "Will be converted to H.264, which takes longer."))
+                            .accessibilityLabel("Converted to H.264.")
+                    }
+                }
                 Text(details)
                     .font(.caption)
                     .foregroundStyle(.secondary)

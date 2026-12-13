@@ -91,7 +91,7 @@ private let fallbackNotice = "Hardware encoder failed"
 
     private func process(_ file: URL, _ change: (inout DownloadOptions) -> Void) async throws -> (URL, [String]) {
         var options = DownloadOptions()
-        options.codecPreset = .forceH264
+        options.codecPreset = .h264
         change(&options)
         var log: [String] = []
         let paths = ToolPaths(ffmpeg: vendor.appending(path: "ffmpeg"), ffprobe: vendor.appending(path: "ffprobe"))
@@ -126,7 +126,7 @@ private let fallbackNotice = "Hardware encoder failed"
 
     @Test func convertingAsksForTheHighestResolution() {
         var options = DownloadOptions()
-        options.codecPreset = .forceH264
+        options.codecPreset = .h264
         options.container = .webm
         let arguments = YTDLPArguments.download(
             url: "https://example.com/v", options: options, tools: ToolPaths())

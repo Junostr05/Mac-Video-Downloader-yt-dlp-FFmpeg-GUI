@@ -52,7 +52,7 @@ struct EndToEnd {
         let queue = DownloadQueue(tools: try manager(), historyURL: history, defaults: defaults)
         var options = DownloadOptions.default
         options.outputDir = output.path
-        options.codecPreset = .forceH264
+        options.codecPreset = .h264
         options.normalizeAudio = true
         options.webOptimize = true
         let url = "http://127.0.0.1:\(try #require(port))/My%20Clip.mp4"

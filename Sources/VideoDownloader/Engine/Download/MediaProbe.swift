@@ -10,9 +10,15 @@ struct MediaPreview: Equatable, Sendable {
     var duration: Double?
     var thumbnail: URL?
     var heights: [Int]
+    var convertedHeights: Set<Int> = []
     var entries: [Entry]
 
     var isPlaylist: Bool { !entries.isEmpty }
+
+    func needsConversion(cap: Int?) -> Bool {
+        guard let best = heights.first(where: { $0 <= cap ?? .max }) else { return false }
+        return convertedHeights.contains(best)
+    }
 }
 
 enum MediaProbe {
@@ -40,6 +46,15 @@ enum MediaProbe {
             guard format["vcodec"] as? String != "none" else { return nil }
             return format["height"] as? Int
         }).filter { $0 >= 144 }
+        var codecs: [Int: [String]] = [:]
+        for format in formats {
+            guard let height = format["height"] as? Int, let codec = format["vcodec"] as? String,
+                  codec != "none" else { continue }
+            codecs[height, default: []].append(codec.lowercased())
+        }
+        let converted = codecs.filter { _, known in
+            !known.contains { $0.hasPrefix("avc") || $0.hasPrefix("h264") }
+        }.keys
         let thumbnail = (json["thumbnail"] as? String)
             ?? (json["thumbnails"] as? [[String: Any]])?.last?["url"] as? String
         return MediaPreview(
@@ -48,6 +63,7 @@ enum MediaProbe {
             duration: json["duration"] as? Double,
             thumbnail: thumbnail.flatMap(URL.init(string:)),
             heights: heights.sorted(by: >),
+            convertedHeights: Set(converted),
             entries: entries)
     }
 

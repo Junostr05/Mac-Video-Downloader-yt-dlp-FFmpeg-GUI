@@ -16,6 +16,7 @@ enum YTDLPEvent: Equatable {
         var thumbnail: String?
         var height: Int?
         var format_id: String?
+        var vcodec: String?
     }
     struct Part: Equatable, Decodable {
         var format_id: String

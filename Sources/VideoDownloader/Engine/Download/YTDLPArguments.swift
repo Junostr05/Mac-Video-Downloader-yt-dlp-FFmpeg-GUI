@@ -11,7 +11,7 @@ enum YTDLPArguments {
         a += ["--newline", "--color", "never", "--no-quiet", "--progress"]
         a += ["--progress-template",
               "download:\(progressTag)%(progress.status)s|%(progress.downloaded_bytes)s|%(progress.total_bytes,progress.total_bytes_estimate)s|%(progress.speed)s|%(progress.eta)s|%(info.format_id)s"]
-        a += ["--print", "before_dl:\(metaTag)%(.{title,uploader,duration,thumbnail,height,format_id})j"]
+        a += ["--print", "before_dl:\(metaTag)%(.{title,uploader,duration,thumbnail,height,format_id,vcodec})j"]
         a += ["--print", "before_dl:\(partsTag)%(requested_formats.:.{format_id,filesize,filesize_approx,tbr})j"]
         a += ["--print", "after_move:\(fileTag)%(filepath)s"]
         if let ffmpeg = tools.ffmpeg {
@@ -25,7 +25,7 @@ enum YTDLPArguments {
         } else if audioOnly {
             a += ["-f", "bestaudio/best", "-x", "--audio-format", o.audioFormat.rawValue]
             if let kbps = o.audioBitrate, o.audioFormat.isLossy { a += ["--audio-quality", "\(kbps)K"] }
-        } else if o.codecPreset == .forceH264 {
+        } else if o.wantsH264 {
             let cap = o.quality.heightCap.map { "[height<=\($0)]" } ?? ""
             a += ["-f", "bestvideo\(cap)+bestaudio/best\(cap)/best",
                   "-S", "res,fps,+hdr,vcodec:h264,acodec:m4a", "--merge-output-format", "mp4"]
@@ -33,9 +33,7 @@ enum YTDLPArguments {
             a += ["-f", formatSelector(o)]
             switch o.container {
             case .auto:
-                if o.codecPreset == .mostCompatible {
-                    a += ["--merge-output-format", "mp4"]
-                } else if o.embedThumbnail {
+                if o.embedThumbnail {
                     a += ["--merge-output-format", "mkv", "--remux-video", "webm>mkv"]
                 }
             case .mp4, .mov, .mkv, .webm:
@@ -111,7 +109,7 @@ enum YTDLPArguments {
             return "bestvideo[ext=webm]\(cap)+bestaudio[ext=webm]/best[ext=webm]\(cap)/bestvideo\(cap)+bestaudio/best"
         }
         switch o.codecPreset {
-        case .mostCompatible, .forceH264:
+        case .h264:
             return [
                 "bestvideo[vcodec^=avc1]\(cap)+bestaudio[acodec^=mp4a]",
                 "bestvideo[ext=mp4]\(cap)+bestaudio[ext=m4a]",
